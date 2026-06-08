@@ -15,7 +15,20 @@ import AdminPortal from './components/AdminPortal';
 import ClientPortal from './components/ClientPortal';
 import BlueprintPortal from './components/BlueprintPortal';
 import LoginPortal from './components/LoginPortal';
+import DevPortal from './components/DevPortal';
 import { Sliders, CheckCircle, Flame, Sparkles } from 'lucide-react';
+
+// Seed guard: ao subir uma nova "fábrica" (app zerado), limpa dados operacionais
+// antigos que possam estar no navegador, garantindo que todos vejam o estado limpo.
+const SEED_VERSION = '2026-06-08-zero';
+if (typeof window !== 'undefined' && localStorage.getItem('caro_seed_version') !== SEED_VERSION) {
+  [
+    'caro_clients', 'caro_services', 'caro_quotes', 'caro_orders',
+    'caro_recurrences', 'caro_finance', 'caro_chat_threads',
+    'caro_chat_messages', 'caro_staff',
+  ].forEach(k => localStorage.removeItem(k));
+  localStorage.setItem('caro_seed_version', SEED_VERSION);
+}
 
 export default function App() {
   // 1. Dynamic staff accounts and session state engines
@@ -34,9 +47,15 @@ export default function App() {
     return saved ? JSON.parse(saved) : null;
   });
 
-  // Profiles switcher: 'admin' (Internal), 'client' (Customer portal), 'blueprint' (Specifications book)
-  const [profile, setProfile] = useState<'admin' | 'client' | 'blueprint'>(() => {
+  // Profiles switcher: 'admin' (Internal), 'client' (Customer portal), 'blueprint' (Specs), 'developer' (Dev console)
+  const [profile, setProfile] = useState<'admin' | 'client' | 'blueprint' | 'developer'>(() => {
     if (localStorage.getItem('caro_logged_client')) return 'client';
+    const savedStaff = localStorage.getItem('caro_logged_staff');
+    if (savedStaff) {
+      try {
+        if (JSON.parse(savedStaff)?.role === 'developer') return 'developer';
+      } catch { /* ignore */ }
+    }
     return 'admin';
   });
 
@@ -362,7 +381,7 @@ export default function App() {
         staffUsers={staffUsers}
         onLoginStaff={(staff) => {
           setLoggedStaff(staff);
-          setProfile('admin');
+          setProfile(staff.role === 'developer' ? 'developer' : 'admin');
         }}
         onLoginClient={(cl) => {
           setLoggedClient(cl);
@@ -437,6 +456,26 @@ export default function App() {
         {profile === 'blueprint' && (
           <BlueprintPortal
             onChangeProfile={setProfile}
+          />
+        )}
+
+        {profile === 'developer' && loggedStaff?.role === 'developer' && (
+          <DevPortal
+            loggedStaff={loggedStaff}
+            datasets={{
+              caro_clients: { label: 'Clientes (CRM)', value: clients, set: setClients as (v: unknown) => void },
+              caro_services: { label: 'Serviços', value: services, set: setServices as (v: unknown) => void },
+              caro_quotes: { label: 'Orçamentos', value: quotes, set: setQuotes as (v: unknown) => void },
+              caro_orders: { label: 'Ordens de Serviço', value: serviceOrders, set: setServiceOrders as (v: unknown) => void },
+              caro_recurrences: { label: 'Recorrências', value: recurrences, set: setRecurrences as (v: unknown) => void },
+              caro_finance: { label: 'Financeiro', value: finances, set: setFinances as (v: unknown) => void },
+              caro_chat_threads: { label: 'Conversas (Threads)', value: chatThreads, set: setChatThreads as (v: unknown) => void },
+              caro_chat_messages: { label: 'Mensagens', value: chatMessages, set: setChatMessages as (v: unknown) => void },
+              caro_staff: { label: 'Usuários / Equipe', value: staffUsers, set: setStaffUsers as (v: unknown) => void },
+            }}
+            onChangeProfile={setProfile}
+            onLogout={handleLogout}
+            onResetAll={resetAllSimSettings}
           />
         )}
       </div>

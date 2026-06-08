@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { Client, Service, Quote, ServiceOrder, RecurrenceSetting, ChatMessage, ChatThread, FinanceRecord, StaffUser, ServiceOrderChecklistItem } from '../types';
 import { Card, LuxuryButton, PremiumBadge, LUXURY_THEME } from './Aesthetics';
+import { getCompany } from '../data/company';
 import { 
   Users, Briefcase, FileText, ClipboardList, Calendar, MessageSquare, DollarSign, BarChart3, 
   Plus, Search, HelpCircle, Check, ArrowRight, Download, Eye, Send, CheckCircle2, AlertTriangle, 
@@ -124,8 +125,9 @@ export default function AdminPortal({
   });
 
   const [newQuote, setNewQuote] = useState({
-    clientId: '',
-    items: [] as { serviceId: string; quantity: number; unitPrice: number }[],
+    clientName: '',
+    clientContact: '',
+    items: [] as { serviceId: string; name: string; category: string; quantity: number; unitPrice: number }[],
     discount: 0,
     paymentMethod: 'PIX ou Boleto Bancário à Vista',
     executionTerm: 'Até 5 dias úteis pós-apreciação',
@@ -249,32 +251,30 @@ export default function AdminPortal({
 
   const handleCreateQuote = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newQuote.clientId || newQuote.items.length === 0) {
-      triggerToast('Selecione um cliente e adicione pelo menos um serviço.', 'error');
+    if (!newQuote.clientName.trim() || newQuote.items.length === 0) {
+      triggerToast('Informe o nome do cliente e adicione pelo menos um serviço.', 'error');
       return;
     }
 
-    const client = clients.find(c => c.id === newQuote.clientId)!;
-    
     const subtotal = newQuote.items.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
     const total = Math.max(0, subtotal - newQuote.discount);
+    const contact = newQuote.clientContact.trim();
+    const isEmail = contact.includes('@');
 
     const generatedQuote: Quote = {
-      id: `ORC-2026-00${quotes.length + 1}`,
-      clientId: client.id,
-      clientName: client.name,
-      clientEmail: client.email,
-      items: newQuote.items.map((it, idx) => {
-        const srv = services.find(s => s.id === it.serviceId)!;
-        return {
-          id: `item-${quotes.length}-${idx}`,
-          serviceId: it.serviceId,
-          name: srv.name,
-          category: srv.category,
-          quantity: it.quantity,
-          unitPrice: it.unitPrice
-        };
-      }),
+      id: `ORC-2026-${String(quotes.length + 1).padStart(3, '0')}`,
+      clientId: '',
+      clientName: newQuote.clientName.trim(),
+      clientEmail: isEmail ? contact : '',
+      clientPhone: !isEmail ? contact : '',
+      items: newQuote.items.map((it, idx) => ({
+        id: `item-${quotes.length}-${idx}`,
+        serviceId: it.serviceId,
+        name: it.name,
+        category: it.category,
+        quantity: it.quantity,
+        unitPrice: it.unitPrice
+      })),
       discount: Number(newQuote.discount),
       subtotal,
       total,
@@ -288,15 +288,17 @@ export default function AdminPortal({
 
     onAddQuote(generatedQuote);
     setIsNewQuoteModalOpen(false);
+    setSimulationPdfQuote(generatedQuote);
     setNewQuote({
-      clientId: '',
+      clientName: '',
+      clientContact: '',
       items: [],
       discount: 0,
       paymentMethod: 'PIX ou Boleto Bancário à Vista',
       executionTerm: 'Até 5 dias úteis pós-apreciação',
       notes: ''
     });
-    triggerToast(`Proposta comercial ${generatedQuote.id} emitida com sucesso e disponibilizada no portal de atendimento do cliente!`, 'success');
+    triggerToast(`Orçamento ${generatedQuote.id} emitido. Gerando PDF…`, 'success');
   };
 
   const handleExportSimulated = (format: 'pdf' | 'csv' | 'excel', viewName: string) => {
@@ -455,14 +457,7 @@ export default function AdminPortal({
             </div>
           </div>
           <div className="pt-2 border-t border-[#2c2c2c] space-y-2.5">
-            <button 
-              onClick={() => onChangeProfile('client')}
-              className="w-full bg-[#242424] hover:bg-[#c5a059] text-stone-300 hover:text-black text-[9px] font-mono py-1.5 px-2 rounded-lg transition text-left flex items-center justify-between"
-            >
-              <span>Ver Portal do Cliente (VIP)</span>
-              <ChevronRight className="w-3 h-3" />
-            </button>
-            <button 
+            <button
               onClick={onLogout}
               className="w-full bg-red-950/30 hover:bg-red-950/80 border border-red-900/40 text-red-300 text-[10px] font-mono py-1.5 px-2 rounded-lg transition text-center font-bold tracking-wider"
             >
@@ -484,15 +479,15 @@ export default function AdminPortal({
               <Menu className="w-5 h-5 text-[#c5a059]" />
             </button>
             <h1 className="font-serif font-light text-base md:text-lg tracking-wide text-white">
-              {activeTab === 'dashboard' && 'Visão Geral Executiva'}
-              {activeTab === 'crm' && 'CRM - Painel de Fichas de Clientes VIP'}
-              {activeTab === 'services' && 'Catálogo de Serviços de Alto Padrão'}
-              {activeTab === 'quotes' && 'Orçamentos & Propostas Contratuais'}
-              {activeTab === 'orders' && 'Gestão de Atendimentos & Ordens de Trabalho'}
-              {activeTab === 'calendar' && 'Escala Cooperativa da Agenda'}
-              {activeTab === 'finance' && 'Fluxo de Caixa & Contabilidade Corporativa'}
-              {activeTab === 'permissions' && 'Acessos & Controle de Colaboradores'}
-              {activeTab === 'reports' && 'Relatórios & Business Intelligence'}
+              {activeTab === 'dashboard' && 'Visão Geral'}
+              {activeTab === 'crm' && 'Clientes'}
+              {activeTab === 'services' && 'Catálogo de Serviços'}
+              {activeTab === 'quotes' && 'Orçamentos'}
+              {activeTab === 'orders' && 'Ordens de Serviço'}
+              {activeTab === 'calendar' && 'Agenda'}
+              {activeTab === 'finance' && 'Fluxo de Caixa'}
+              {activeTab === 'permissions' && 'Acessos & Colaboradores'}
+              {activeTab === 'reports' && 'Relatórios'}
             </h1>
           </div>
           <div className="flex items-center space-x-6">
@@ -629,16 +624,16 @@ export default function AdminPortal({
                     <div className="absolute top-0 right-0 p-8 opacity-10">
                       <Sparkles className="w-40 h-40 text-[#c5a059]" />
                     </div>
-                    <span className="text-[10px] font-mono tracking-widest text-[#c5a059] uppercase block mb-1">Demonstração de Rota Rápida</span>
-                    <h4 className="font-serif text-[#e5e5e5] text-base mb-2">Simule o ciclo automatizado do sistema:</h4>
+                    <span className="text-[10px] font-mono tracking-widest text-[#c5a059] uppercase block mb-1">Começo Rápido</span>
+                    <h4 className="font-serif text-[#e5e5e5] text-base mb-2">Em 3 passos você fecha um trabalho:</h4>
                     <p className="text-xs text-stone-400 mb-4 max-w-lg leading-relaxed">
-                      1. Vá em <strong className="text-white hover:underline cursor-pointer hover:text-[#c5a059]" onClick={() => setActiveTab('quotes')}>Orçamentos</strong>, crie um orçamento e aprove-o ou envie-o de imediato.<br />
-                      2. Vá em <strong className="text-white hover:underline cursor-pointer hover:text-[#c5a059]" onClick={() => setActiveTab('orders')}>Ordens de Serviço</strong> para ver a O.S. gerada na hora.<br />
-                      3. Acesse o <strong className="text-white hover:underline cursor-pointer hover:text-[#c5a059]" onClick={() => onChangeProfile('client')}>Portal do Cliente VIP</strong> para simular a visão do pagador.
+                      1. Em <strong className="text-white hover:underline cursor-pointer hover:text-[#c5a059]" onClick={() => setActiveTab('services')}>Serviços</strong>, cadastre o que você oferece (nome + preço).<br />
+                      2. Em <strong className="text-white hover:underline cursor-pointer hover:text-[#c5a059]" onClick={() => setActiveTab('quotes')}>Orçamentos</strong>, gere a proposta e baixe o PDF com sua logo.<br />
+                      3. Acompanhe a entrega em <strong className="text-white hover:underline cursor-pointer hover:text-[#c5a059]" onClick={() => setActiveTab('orders')}>Ordens de Serviço</strong> e receba no <strong className="text-white hover:underline cursor-pointer hover:text-[#c5a059]" onClick={() => setActiveTab('finance')}>Financeiro</strong>.
                     </p>
                     <div className="flex space-x-3">
                       <LuxuryButton variant="gold" onClick={() => setIsNewQuoteModalOpen(true)}>
-                        Criar Orçamento de Alta Fidelidade
+                        Criar Orçamento
                       </LuxuryButton>
                     </div>
                   </div>
@@ -646,12 +641,12 @@ export default function AdminPortal({
 
                 {/* Sidebar summary on Dash */}
                 <div className="space-y-6">
-                  <h3 className="font-serif font-light text-white tracking-wide text-base">Canais de Atendimento VIP</h3>
+                  <h3 className="font-serif font-light text-white tracking-wide text-base">Mensagens</h3>
                   <div className="bg-[#121212] border border-white/5 rounded-xl p-5 space-y-4 shadow-xl">
-                    <p className="text-xs text-[#9C9893] leading-relaxed">
-                      Sincronização ativa em tempo real entre a mesa executiva e os proprietários VIP.
-                    </p>
-                    
+                    {chatThreads.length === 0 && (
+                      <p className="text-xs text-[#9C9893] leading-relaxed text-center py-2">Nenhuma conversa ainda.</p>
+                    )}
+
                     <div className="pt-2 divide-y divide-white/5">
                       {chatThreads.map((thread) => (
                         <div 
@@ -1721,6 +1716,7 @@ export default function AdminPortal({
                 id: `st-${staffUsers.length + 1}`,
                 name: newStaffName,
                 email: newStaffEmail,
+                login: (newStaffEmail.split('@')[0] || newStaffName).toLowerCase().replace(/\s+/g, ''),
                 password: newStaffPassword,
                 role: newStaffRole,
                 status: 'Ativo',
@@ -1982,9 +1978,9 @@ export default function AdminPortal({
       {/* MODAL 2: NEW SERVICE */}
       {isNewServiceModalOpen && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-gray-300 max-w-lg w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl border border-gray-300 max-w-md w-full p-6 space-y-4">
             <div className="flex justify-between items-center border-b border-gray-100 pb-3 font-serif">
-              <h3 className="text-base font-bold text-gray-900">Registrar Novo Serviço no Catálogo</h3>
+              <h3 className="text-base font-bold text-gray-900">Novo Serviço</h3>
               <button onClick={() => setIsNewServiceModalOpen(false)}>
                 <X className="w-5 h-5 text-gray-500 hover:text-black" />
               </button>
@@ -1994,15 +1990,15 @@ export default function AdminPortal({
               e.preventDefault();
               const newSrv: Service = {
                 id: `srv-${services.length + 1}`,
-                name: newService.name,
-                category: newService.category,
-                description: newService.description,
+                name: newService.name.trim(),
+                category: newService.category.trim() || 'Geral',
+                description: newService.description.trim(),
                 basePrice: Number(newService.basePrice),
-                estimatedCost: Number(newService.estimatedCost),
-                standardDuration: newService.standardDuration,
-                suggestedRecurrence: newService.suggestedRecurrence,
+                estimatedCost: Number(newService.estimatedCost) || 0,
+                standardDuration: newService.standardDuration || '—',
+                suggestedRecurrence: newService.suggestedRecurrence || 'Sem recorrência',
                 checklistPreset: newService.checklistPreset.filter(c => c.trim() !== ''),
-                responsibleTeam: newService.responsibleTeam,
+                responsibleTeam: newService.responsibleTeam || 'Equipe',
                 materialsNeeded: newService.materialsNeeded,
                 notes: newService.notes,
                 status: 'Ativo'
@@ -2011,61 +2007,51 @@ export default function AdminPortal({
               setIsNewServiceModalOpen(false);
               setNewService({
                 name: '', category: '', description: '', basePrice: 0, estimatedCost: 0,
-                standardDuration: '4h', suggestedRecurrence: 'A cada 6 meses', 
-                checklistPreset: ['', ''], responsibleTeam: 'Equipe Alpha Solar', materialsNeeded: '', notes: ''
+                standardDuration: '', suggestedRecurrence: '',
+                checklistPreset: ['', ''], responsibleTeam: '', materialsNeeded: '', notes: ''
               });
-              triggerToast('Serviço de alta fidelidade registrado no catálogo com sucesso.', 'success');
+              triggerToast('Serviço cadastrado com sucesso.', 'success');
             }} className="space-y-3.5 text-xs text-left">
               <div>
-                <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Nome do Pacote de Serviço</label>
-                <input required type="text" className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newService.name} onChange={e=>setNewService({...newService, name: e.target.value})} />
+                <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Nome do Serviço *</label>
+                <input required autoFocus type="text" placeholder="Ex: Instalação de painel solar" className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newService.name} onChange={e=>setNewService({...newService, name: e.target.value})} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Categoria Comercial</label>
-                  <input required placeholder="ex: Energia Solar, Náutico" type="text" className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newService.category} onChange={e=>setNewService({...newService, category: e.target.value})} />
+                  <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Preço (R$) *</label>
+                  <input required type="number" min={0} step="0.01" placeholder="0,00" className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newService.basePrice || ''} onChange={e=>setNewService({...newService, basePrice: Number(e.target.value)})} />
                 </div>
                 <div>
-                  <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Preço Base Tabela</label>
-                  <input required type="number" className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newService.basePrice} onChange={e=>setNewService({...newService, basePrice: Number(e.target.value)})} />
+                  <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Categoria</label>
+                  <input type="text" placeholder="Opcional" className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newService.category} onChange={e=>setNewService({...newService, category: e.target.value})} />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Custo Direto Insumo</label>
-                  <input type="number" className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newService.estimatedCost} onChange={e=>setNewService({...newService, estimatedCost: Number(e.target.value)})} />
+
+              <details className="group">
+                <summary className="text-[10px] uppercase font-mono text-amber-700 cursor-pointer hover:text-amber-900 select-none flex items-center gap-1">
+                  <ChevronRight className="w-3 h-3 transition-transform group-open:rotate-90" /> Mais detalhes (opcional)
+                </summary>
+                <div className="space-y-3 pt-3">
+                  <div>
+                    <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Descrição</label>
+                    <textarea rows={2} className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newService.description} onChange={e=>setNewService({...newService, description: e.target.value})} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Custo do insumo (R$)</label>
+                      <input type="number" min={0} className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newService.estimatedCost || ''} onChange={e=>setNewService({...newService, estimatedCost: Number(e.target.value)})} />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Duração</label>
+                      <input placeholder="ex: 4h" type="text" className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newService.standardDuration} onChange={e=>setNewService({...newService, standardDuration: e.target.value})} />
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Duração Padrão</label>
-                  <input placeholder="ex: 4h" type="text" className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newService.standardDuration} onChange={e=>setNewService({...newService, standardDuration: e.target.value})} />
-                </div>
-                <div>
-                  <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Recorrência Mês</label>
-                  <input placeholder="A cada 6 meses" type="text" className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newService.suggestedRecurrence} onChange={e=>setNewService({...newService, suggestedRecurrence: e.target.value})} />
-                </div>
-              </div>
-              <div>
-                <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Ementa do Trabalho (Descrição de Marketing)</label>
-                <textarea rows={2} required className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newService.description} onChange={e=>setNewService({...newService, description: e.target.value})} />
-              </div>
-              <div>
-                <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Duas Verificações Claves do Checklist Inicial</label>
-                <div className="space-y-2">
-                  <input required placeholder="Verificação 1" type="text" className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newService.checklistPreset[0]} onChange={e => {
-                    const aux = [...newService.checklistPreset];
-                    aux[0] = e.target.value;
-                    setNewService({...newService, checklistPreset: aux});
-                  }} />
-                  <input placeholder="Verificação 2" type="text" className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newService.checklistPreset[1]} onChange={e => {
-                    const aux = [...newService.checklistPreset];
-                    aux[1] = e.target.value;
-                    setNewService({...newService, checklistPreset: aux});
-                  }} />
-                </div>
-              </div>
+              </details>
+
               <div className="flex justify-end space-x-2 pt-2 border-t border-gray-100">
                 <LuxuryButton variant="ghost" onClick={() => setIsNewServiceModalOpen(false)}>Cancelar</LuxuryButton>
-                <LuxuryButton variant="gold">Consolidar Serviço</LuxuryButton>
+                <LuxuryButton variant="gold">Salvar Serviço</LuxuryButton>
               </div>
             </form>
           </div>
@@ -2084,97 +2070,118 @@ export default function AdminPortal({
             </div>
 
             <form onSubmit={handleCreateQuote} className="space-y-3.5 text-xs text-left">
-              <div>
-                <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Selecione o Cliente do CRM</label>
-                <select 
-                  required 
-                  className="w-full bg-gray-50 border border-gray-300 rounded p-2 font-semibold text-gray-950" 
-                  value={newQuote.clientId} 
-                  onChange={e=>setNewQuote({...newQuote, clientId: e.target.value})}
-                >
-                  <option value="">-- Selecione o Cliente VIP --</option>
-                  {clients.map(c => (
-                    <option key={c.id} value={c.id}>{c.name} ({c.type})</option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Nome do Cliente *</label>
+                  <input
+                    required
+                    type="text"
+                    placeholder="Ex: João da Silva"
+                    className="w-full bg-gray-50 border border-gray-300 rounded p-2 font-semibold text-gray-950"
+                    value={newQuote.clientName}
+                    onChange={e=>setNewQuote({...newQuote, clientName: e.target.value})}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">WhatsApp ou E-mail</label>
+                  <input
+                    type="text"
+                    placeholder="(00) 90000-0000"
+                    className="w-full bg-gray-50 border border-gray-300 rounded p-2"
+                    value={newQuote.clientContact}
+                    onChange={e=>setNewQuote({...newQuote, clientContact: e.target.value})}
+                  />
+                </div>
               </div>
 
               <div>
-                <label className="block text-[10px] uppercase font-mono text-[#121212] mb-1 font-bold">Serviço Principal da Proposta</label>
-                <div className="p-3 bg-gray-50 border border-gray-200 rounded space-y-3">
-                  <div className="grid grid-cols-12 gap-2">
-                    <div className="col-span-8">
-                      <select 
-                        className="w-full bg-white border border-gray-300 rounded p-1.5 focus:outline-none"
-                        onChange={(e) => {
-                          const srvId = e.target.value;
-                          if (!srvId) return;
-                          const srv = services.find(s=>s.id===srvId)!;
-                          setNewQuote({
-                            ...newQuote,
-                            items: [{ serviceId: srvId, quantity: 1, unitPrice: srv.basePrice }]
-                          });
-                        }}
-                      >
-                        <option value="">-- Escolher do Catálogo --</option>
-                        {services.map(s => (
-                          <option key={s.id} value={s.id}>{s.name} - {s.basePrice.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="col-span-4">
-                      <div className="flex justify-between items-center bg-white border border-gray-300 rounded p-1">
-                        <span className="text-[10px] font-mono text-gray-500 px-1">QTD:</span>
-                        <input 
-                          type="number" 
-                          min={1} 
-                          defaultValue={1}
-                          className="w-10 text-center text-xs font-bold outline-none text-gray-950" 
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-[10px] uppercase font-mono text-[#121212] font-bold">Itens do Orçamento *</label>
+                  <button
+                    type="button"
+                    onClick={() => setNewQuote({...newQuote, items: [...newQuote.items, { serviceId: '', name: '', category: 'Serviço', quantity: 1, unitPrice: 0 }]})}
+                    className="text-[10px] font-mono text-amber-700 hover:text-amber-900 cursor-pointer flex items-center gap-1"
+                  >
+                    <Plus className="w-3 h-3" /> Adicionar item
+                  </button>
+                </div>
+                <div className="p-3 bg-gray-50 border border-gray-200 rounded space-y-2.5">
+                  {newQuote.items.length === 0 && (
+                    <p className="text-[10px] font-mono text-gray-400 text-center py-2">Nenhum item. Adicione do catálogo ou crie um item livre.</p>
+                  )}
+                  {newQuote.items.map((item, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-1.5 items-center">
+                      <div className="col-span-5">
+                        <input
+                          type="text"
+                          placeholder="Descrição do serviço"
+                          list="srv-catalog"
+                          className="w-full bg-white border border-gray-300 rounded p-1.5 text-[11px]"
+                          value={item.name}
                           onChange={(e) => {
-                            const val = Math.max(1, Number(e.target.value));
                             const it = [...newQuote.items];
-                            if(it[0]) {
-                              it[0].quantity = val;
-                              setNewQuote({...newQuote, items: it});
-                            }
+                            const match = services.find(s => s.name === e.target.value);
+                            it[idx] = { ...it[idx], name: e.target.value,
+                              category: match?.category || it[idx].category,
+                              serviceId: match?.id || '',
+                              unitPrice: match ? match.basePrice : it[idx].unitPrice };
+                            setNewQuote({...newQuote, items: it});
                           }}
                         />
                       </div>
+                      <div className="col-span-2">
+                        <input type="number" min={1} title="Qtd" className="w-full bg-white border border-gray-300 rounded p-1.5 text-center text-[11px] font-bold"
+                          value={item.quantity}
+                          onChange={(e) => { const it=[...newQuote.items]; it[idx]={...it[idx], quantity: Math.max(1, Number(e.target.value))}; setNewQuote({...newQuote, items: it}); }} />
+                      </div>
+                      <div className="col-span-4">
+                        <input type="number" min={0} step="0.01" title="Preço unitário" placeholder="R$" className="w-full bg-white border border-gray-300 rounded p-1.5 text-right text-[11px]"
+                          value={item.unitPrice}
+                          onChange={(e) => { const it=[...newQuote.items]; it[idx]={...it[idx], unitPrice: Math.max(0, Number(e.target.value))}; setNewQuote({...newQuote, items: it}); }} />
+                      </div>
+                      <div className="col-span-1 text-center">
+                        <button type="button" onClick={() => setNewQuote({...newQuote, items: newQuote.items.filter((_,i)=>i!==idx)})} className="text-red-500 hover:text-red-700 cursor-pointer">
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                  ))}
+                  <datalist id="srv-catalog">
+                    {services.map(s => (<option key={s.id} value={s.name} />))}
+                  </datalist>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Desconto Comercial Corretor (R$)</label>
-                  <input 
-                    type="number" 
+                  <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Desconto (R$)</label>
+                  <input
+                    type="number"
                     min={0}
-                    className="w-full bg-gray-50 border border-gray-300 rounded p-2" 
-                    value={newQuote.discount} 
-                    onChange={e=>setNewQuote({...newQuote, discount: Number(e.target.value)})} 
+                    className="w-full bg-gray-50 border border-gray-300 rounded p-2"
+                    value={newQuote.discount}
+                    onChange={e=>setNewQuote({...newQuote, discount: Number(e.target.value)})}
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Forma de Pagamento Proposta</label>
+                  <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Forma de Pagamento</label>
                   <input type="text" className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newQuote.paymentMethod} onChange={e=>setNewQuote({...newQuote, paymentMethod: e.target.value})} />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Prazo Máximo de Execução</label>
+                <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Prazo de Execução</label>
                 <input type="text" className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newQuote.executionTerm} onChange={e=>setNewQuote({...newQuote, executionTerm: e.target.value})} />
               </div>
 
               <div>
-                <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Condições Adicionais de Rodapé (Opcional)</label>
+                <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Observações (Opcional)</label>
                 <textarea rows={2} className="w-full bg-gray-50 border border-gray-300 rounded p-2" value={newQuote.notes} onChange={e=>setNewQuote({...newQuote, notes: e.target.value})} />
               </div>
 
               <div className="flex justify-end space-x-2 pt-2 border-t border-white/5">
                 <LuxuryButton variant="ghost" onClick={() => setIsNewQuoteModalOpen(false)}>Cancelar</LuxuryButton>
-                <LuxuryButton variant="gold">Emitir no Portal</LuxuryButton>
+                <LuxuryButton variant="gold">Emitir &amp; Gerar PDF</LuxuryButton>
               </div>
             </form>
           </div>
@@ -2184,27 +2191,47 @@ export default function AdminPortal({
       {/* OVERLAY EXTRA: CORPORATE PROPOSAL PDF SIMULATION */}
       {simulationPdfQuote && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[100] flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#FAF9F5] border-8 border-double border-[#c5a059] text-gray-900 rounded-none max-w-2xl w-full p-10 font-serif space-y-8 relative shadow-2xl">
-            <button 
+          <div id="quote-print-area" className="bg-[#FAF9F5] border-8 border-double border-[#c5a059] text-gray-900 rounded-none max-w-2xl w-full p-10 font-serif space-y-8 relative shadow-2xl">
+            <button
               onClick={() => setSimulationPdfQuote(null)}
-              className="absolute top-4 right-4 bg-transparent border-0 cursor-pointer p-1"
+              className="absolute top-4 right-4 bg-transparent border-0 cursor-pointer p-1 no-print"
             >
               <X className="w-6 h-6 text-[#7C7873] hover:text-red-600 transition" />
             </button>
 
-            {/* Letter Head */}
-            <div className="text-center border-b border-[#E1DED9] pb-6">
-              <span className="text-2xl tracking-[0.25em] font-light text-gray-950 block">PROPOSTA COMERCIAL EXECUTIVA</span>
-              <span className="text-xs font-mono tracking-[0.42em] text-[#7C7873] block mt-1">CA.RO TECH GESTÃO INTELIGENTE</span>
-              <p className="text-[10px] font-mono text-[#7C7873] mt-3">São Paulo • Bragança Paulista • Angra dos Reis</p>
-            </div>
+            {/* Letter Head — identidade do gestor */}
+            {(() => { const co = getCompany(); return (
+              <div className="flex items-center justify-between border-b border-[#E1DED9] pb-6 gap-4">
+                <div className="flex items-center gap-4">
+                  {co.logoDataUrl ? (
+                    <img src={co.logoDataUrl} alt="Logo" className="h-16 w-16 object-contain rounded" />
+                  ) : (
+                    <div className="h-16 w-16 rounded flex items-center justify-center text-2xl font-serif font-bold" style={{ background: co.accent, color: '#fff' }}>
+                      {co.name.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="text-left">
+                    <span className="text-xl font-serif font-semibold text-gray-950 block leading-tight">{co.name}</span>
+                    {co.document && <p className="text-[10px] font-mono text-[#7C7873] mt-0.5">{co.document}</p>}
+                    <p className="text-[10px] font-mono text-[#7C7873]">{[co.phone, co.email].filter(Boolean).join(' • ')}</p>
+                    {(co.address || co.city) && <p className="text-[10px] font-mono text-[#7C7873]">{[co.address, co.city].filter(Boolean).join(', ')}</p>}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="text-[11px] font-mono tracking-[0.2em] text-[#7C7873] block">ORÇAMENTO</span>
+                  <span className="text-lg font-mono font-bold block" style={{ color: co.accent }}>{simulationPdfQuote.id}</span>
+                </div>
+              </div>
+            ); })()}
 
             {/* Invoice Meta */}
             <div className="grid grid-cols-2 gap-4 text-xs font-mono text-gray-700">
               <div>
-                <p className="text-[10px] uppercase font-bold text-gray-900">PROPOSTA EMITIDA PARA:</p>
+                <p className="text-[10px] uppercase font-bold text-gray-900">ORÇAMENTO PARA:</p>
                 <p className="font-serif text-sm font-semibold text-[#121212] mt-1">{simulationPdfQuote.clientName}</p>
-                <p className="mt-0.5">Fatura no E-mail: {simulationPdfQuote.clientEmail}</p>
+                {(simulationPdfQuote.clientPhone || simulationPdfQuote.clientEmail) && (
+                  <p className="mt-0.5">Contato: {simulationPdfQuote.clientPhone || simulationPdfQuote.clientEmail}</p>
+                )}
               </div>
               <div className="text-right">
                 <p className="text-[10px] uppercase font-bold text-gray-900">REGISTRO DE PROPOSTA:</p>
@@ -2264,34 +2291,37 @@ export default function AdminPortal({
 
             {/* Terms Conditions of the enterprise */}
             <div className="space-y-2 text-[10px] text-gray-500 font-serif border-t border-[#E1DED9] pt-6 leading-relaxed">
-              <p><strong>Cláusulas Contratuais de Atendimento CA.RO TECH:</strong></p>
-              <p>1. As equipes técnicas apresentam-se devidamente trajadas e identificadas seguindo elevados protocolos corporativos.</p>
-              <p>2. Condição de Pagamento estabelecida: {simulationPdfQuote.paymentMethod}.</p>
-              <p>3. Prazo de Execução padrão: {simulationPdfQuote.executionTerm}.</p>
+              <p><strong>Condições do Orçamento:</strong></p>
+              <p>1. Forma de pagamento: {simulationPdfQuote.paymentMethod}.</p>
+              <p>2. Prazo de execução: {simulationPdfQuote.executionTerm}.</p>
+              <p>3. Validade da proposta até {simulationPdfQuote.validityDate}.</p>
+              {simulationPdfQuote.notes && simulationPdfQuote.notes !== 'Nenhuma observação comercial adicional.' && (
+                <p>4. {simulationPdfQuote.notes}</p>
+              )}
             </div>
 
             {/* Decorative Acceptation Field */}
             <div className="pt-8 border-t border-dashed border-[#7C7873] flex flex-col sm:flex-row gap-4 justify-between items-center">
               <div className="text-center sm:text-left font-mono text-[10px]">
-                <p className="text-gray-400">Canal de Aceite e Homologação Digital</p>
-                <p className="text-emerald-700 font-bold mt-1">● PROPOSTA DISPONÍVEL NO APP</p>
+                <p className="text-gray-400">Documento gerado por</p>
+                <p className="text-gray-700 font-bold mt-1">{getCompany().name}</p>
               </div>
-              <div className="flex flex-wrap gap-2 text-center items-center justify-center">
-                <button 
+              <div className="flex flex-wrap gap-2 text-center items-center justify-center no-print">
+                <button
                   onClick={() => window.print()}
                   className="bg-black hover:bg-neutral-800 text-white font-mono text-[10px] font-bold uppercase py-2 px-3.5 rounded border border-black transition flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" /> Imprimir Contrato
+                  <Download className="w-3.5 h-3.5" /> Baixar PDF / Imprimir
                 </button>
-                <button 
+                <button
                   onClick={() => {
-                    const matchedCli = clients.find(c => c.id === simulationPdfQuote.clientId);
-                    const cleanPhone = matchedCli?.whatsapp || matchedCli?.phone.replace(/[^0-9]/g, '') || '';
+                    const co = getCompany();
+                    const cleanPhone = (simulationPdfQuote.clientPhone || '').replace(/[^0-9]/g, '');
                     const formattedPrice = simulationPdfQuote.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-                    
-                    const textMessage = `Olá, prezado(a) Cliente! Segue a proposta contratual de número *${simulationPdfQuote.id}* emitida pela CA.RO TECH no valor de *${formattedPrice}* para sua apreciação.\n\nPara visualizar os detalhes operacionais e efetuar o aceite digital imediato, acesse o seu Portal do Cliente no link abaixo:\n👉 https://app.carotech.corp/login`;
-                    
-                    const whatsAppLink = `https://api.whatsapp.com/send?phone=${cleanPhone ? cleanPhone : ''}&text=${encodeURIComponent(textMessage)}`;
+
+                    const textMessage = `Olá, ${simulationPdfQuote.clientName}! Segue o orçamento *${simulationPdfQuote.id}* da *${co.name}* no valor de *${formattedPrice}*.\n\nValidade: ${simulationPdfQuote.validityDate}\nPagamento: ${simulationPdfQuote.paymentMethod}\n\nQualquer dúvida estou à disposição!`;
+
+                    const whatsAppLink = `https://api.whatsapp.com/send?phone=${cleanPhone ? '55' + cleanPhone : ''}&text=${encodeURIComponent(textMessage)}`;
                     window.open(whatsAppLink, '_blank');
                   }}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-mono text-[10px] font-bold uppercase py-2 px-3.5 rounded border border-emerald-600 transition flex items-center gap-1.5 cursor-pointer"

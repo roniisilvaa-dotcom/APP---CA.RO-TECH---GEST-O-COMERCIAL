@@ -1,0 +1,42 @@
+/**
+ * Perfil da Empresa / Gestor — usado nos documentos (PDF de orçamento, etc.).
+ * Persistido em localStorage. Editável no Painel do Desenvolvedor → Identidade.
+ */
+
+export interface CompanyProfile {
+  name: string;        // Nome da empresa / gestor
+  document: string;    // CNPJ ou CPF
+  phone: string;       // Telefone / WhatsApp
+  email: string;
+  address: string;     // Endereço completo
+  city: string;
+  website: string;
+  logoDataUrl: string; // Logo em base64 (data URL) ou vazio
+  accent: string;      // Cor de destaque dos documentos
+}
+
+const STORAGE_KEY = 'caro_company';
+
+export const DEFAULT_COMPANY: CompanyProfile = {
+  name: 'CA.RO TECH',
+  document: '',
+  phone: '',
+  email: 'contato@carostudio.com.br',
+  address: '',
+  city: '',
+  website: 'carostudio.com.br',
+  logoDataUrl: '',
+  accent: '#c5a059',
+};
+
+export function getCompany(): CompanyProfile {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return { ...DEFAULT_COMPANY, ...JSON.parse(raw) };
+  } catch { /* ignore */ }
+  return DEFAULT_COMPANY;
+}
+
+export function saveCompany(profile: CompanyProfile): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+}

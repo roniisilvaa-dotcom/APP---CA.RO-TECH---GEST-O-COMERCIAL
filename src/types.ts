@@ -48,6 +48,7 @@ export interface Quote {
   clientId: string;
   clientName: string;
   clientEmail: string;
+  clientPhone?: string;
   items: QuoteServiceItem[];
   discount: number;
   subtotal: number;
@@ -149,8 +150,9 @@ export interface StaffUser {
   id: string;
   name: string;
   email: string;
+  login: string; // username used to sign in
   password?: string;
-  role: 'admin' | 'employee';
+  role: 'admin' | 'employee' | 'developer';
   permissions: {
     dashboard: boolean;
     crm: boolean;
