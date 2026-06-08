@@ -48,6 +48,7 @@ export interface Quote {
   clientId: string;
   clientName: string;
   clientEmail: string;
+  clientPhone?: string;
   items: QuoteServiceItem[];
   discount: number;
   subtotal: number;

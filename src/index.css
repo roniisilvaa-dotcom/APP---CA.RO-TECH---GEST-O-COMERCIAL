@@ -368,3 +368,21 @@ input:focus, select:focus, textarea:focus {
   #ca-ro-prime-main-driver::before,
   #login-unified-portal::before { animation: none; }
 }
+
+/* Impressão limpa do PDF de orçamento — mostra só o documento */
+@media print {
+  body * { visibility: hidden !important; }
+  #quote-print-area, #quote-print-area * { visibility: visible !important; }
+  #quote-print-area {
+    position: absolute !important;
+    left: 0; top: 0;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+  .no-print { display: none !important; }
+  #ca-ro-prime-main-driver::before, #ca-ro-prime-main-driver::after { display: none !important; }
+}

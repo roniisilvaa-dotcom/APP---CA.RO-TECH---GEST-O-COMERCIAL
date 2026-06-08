@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { StaffUser } from '../types';
+import { getCompany, saveCompany, CompanyProfile } from '../data/company';
 import {
   Terminal, Database, Users, Palette, DownloadCloud, UploadCloud,
   AlertTriangle, LogOut, Shield, Save, Trash2, Plus, RefreshCw,
@@ -93,15 +94,21 @@ export default function DevPortal({ loggedStaff, datasets, onChangeProfile, onLo
     }
   };
 
-  // ---- Identity / branding ----
-  const [brandName, setBrandName] = useState<string>(() => localStorage.getItem('caro_brand_name') || 'CA.RO TECH | GESTÃO');
-  const [brandTag, setBrandTag] = useState<string>(() => localStorage.getItem('caro_brand_tag') || 'Sistema Integrado de Gestão Empresarial');
+  // ---- Identity / company profile ----
+  const [company, setCompany] = useState<CompanyProfile>(() => getCompany());
   const [identityMsg, setIdentityMsg] = useState<string | null>(null);
+  const patchCompany = (patch: Partial<CompanyProfile>) => setCompany(prev => ({ ...prev, ...patch }));
+  const onLogoFile = (file?: File) => {
+    if (!file) return;
+    if (file.size > 600_000) { setIdentityMsg('Logo muito grande (máx ~600 KB). Use uma imagem menor.'); return; }
+    const reader = new FileReader();
+    reader.onload = () => patchCompany({ logoDataUrl: String(reader.result) });
+    reader.readAsDataURL(file);
+  };
   const saveIdentity = () => {
-    localStorage.setItem('caro_brand_name', brandName);
-    localStorage.setItem('caro_brand_tag', brandTag);
-    document.title = brandName;
-    setIdentityMsg('Identidade salva. O título da aba já foi atualizado.');
+    saveCompany(company);
+    document.title = `${company.name} | GESTÃO`;
+    setIdentityMsg('Dados da empresa salvos. Já aparecem nos PDFs de orçamento.');
   };
 
   // ---- Users ----
@@ -306,17 +313,54 @@ export default function DevPortal({ loggedStaff, datasets, onChangeProfile, onLo
             </div>
           )}
 
-          {/* IDENTITY */}
+          {/* IDENTITY / COMPANY */}
           {tab === 'identity' && (
-            <div className="space-y-4 max-w-xl">
+            <div className="space-y-5 max-w-2xl">
               <div>
-                <h2 className="text-lg font-serif text-white">Identidade do App</h2>
-                <p className="text-xs text-stone-500 mt-1">Nome e descrição exibidos na aba do navegador e nos metadados.</p>
+                <h2 className="text-lg font-serif text-white">Dados da Empresa / Gestor</h2>
+                <p className="text-xs text-stone-500 mt-1">Aparecem no cabeçalho dos PDFs de orçamento e nas mensagens de WhatsApp.</p>
               </div>
-              <Field label="Nome do App" value={brandName} onChange={setBrandName} />
-              <Field label="Descrição / Tagline" value={brandTag} onChange={setBrandTag} />
+
+              {/* Logo */}
+              <div className="flex items-center gap-4 bg-[#0f0f0f] border border-white/5 rounded-xl p-4">
+                {company.logoDataUrl ? (
+                  <img src={company.logoDataUrl} alt="Logo" className="h-20 w-20 object-contain rounded-lg bg-white/5 p-1" />
+                ) : (
+                  <div className="h-20 w-20 rounded-lg flex items-center justify-center text-2xl font-serif font-bold" style={{ background: company.accent, color: '#000' }}>
+                    {company.name.slice(0, 2).toUpperCase() || 'CA'}
+                  </div>
+                )}
+                <div className="space-y-2">
+                  <label className="inline-flex items-center gap-2 text-[11px] font-mono px-3 py-2 rounded-lg bg-[#c5a059] text-black font-bold cursor-pointer hover:bg-[#d4b06a]">
+                    <UploadCloud className="w-4 h-4" /> Enviar logo
+                    <input type="file" accept="image/*" className="hidden" onChange={e => onLogoFile(e.target.files?.[0])} />
+                  </label>
+                  {company.logoDataUrl && (
+                    <button onClick={() => patchCompany({ logoDataUrl: '' })} className="block text-[10px] font-mono text-red-400 hover:text-red-300 cursor-pointer">Remover logo</button>
+                  )}
+                  <p className="text-[9px] font-mono text-stone-600">PNG/JPG até ~600 KB. Sem logo, usamos as iniciais.</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <Field label="Nome da empresa / gestor" value={company.name} onChange={v => patchCompany({ name: v })} />
+                <Field label="CNPJ / CPF" value={company.document} onChange={v => patchCompany({ document: v })} />
+                <Field label="Telefone / WhatsApp" value={company.phone} onChange={v => patchCompany({ phone: v })} />
+                <Field label="E-mail" value={company.email} onChange={v => patchCompany({ email: v })} />
+                <Field label="Endereço" value={company.address} onChange={v => patchCompany({ address: v })} />
+                <Field label="Cidade / UF" value={company.city} onChange={v => patchCompany({ city: v })} />
+                <Field label="Site" value={company.website} onChange={v => patchCompany({ website: v })} />
+                <div>
+                  <label className="block text-[9px] uppercase font-mono tracking-wider text-stone-500 mb-1">Cor de destaque</label>
+                  <div className="flex items-center gap-2">
+                    <input type="color" value={company.accent} onChange={e => patchCompany({ accent: e.target.value })} className="h-9 w-12 bg-transparent border border-white/10 rounded cursor-pointer" />
+                    <input value={company.accent} onChange={e => patchCompany({ accent: e.target.value })} className="flex-1 bg-[#121212] border border-white/10 rounded-lg text-xs py-2 px-2.5 text-white focus:outline-none focus:border-[#c5a059]" />
+                  </div>
+                </div>
+              </div>
+
               {identityMsg && <div className="text-xs p-3 rounded-lg font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">{identityMsg}</div>}
-              <button onClick={saveIdentity} className="flex items-center gap-2 text-xs font-mono font-bold px-4 py-2.5 rounded-lg bg-[#c5a059] text-black hover:bg-[#d4b06a] transition cursor-pointer"><Save className="w-4 h-4" /> Salvar Identidade</button>
+              <button onClick={saveIdentity} className="flex items-center gap-2 text-xs font-mono font-bold px-4 py-2.5 rounded-lg bg-[#c5a059] text-black hover:bg-[#d4b06a] transition cursor-pointer"><Save className="w-4 h-4" /> Salvar Dados da Empresa</button>
             </div>
           )}
 
