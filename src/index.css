@@ -5,41 +5,57 @@
   --font-serif: Georgia, Cambria, "Times New Roman", Times, serif;
 }
 
-/* Base style resets to enforce Sophisticated Dark theme natively */
+/* ───────────────────────────────────────────────────────────────
+   PALETA — Grafite frio "clean tech" (substitui o quase-preto)
+   surface-0 #141821  fundo profundo / chrome
+   surface-1 #1a1f29  workspace
+   surface-2 #222a37  cards / painéis
+   surface-3 #2a3342  inputs / hover
+   hairline  rgba(255,255,255,0.09)
+   ─────────────────────────────────────────────────────────────── */
+
 html, body, #root, #ca-ro-prime-main-driver {
-  background-color: #0d0d0d !important;
-  color: #e5e5e5 !important;
+  background-color: #141821 !important;
+  color: #e7eaf0 !important;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
 }
 
 /* Custom premium scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #0d0d0d;
+  background: #1a1f29;
 }
 ::-webkit-scrollbar-thumb {
-  background: #252525;
+  background: #38414f;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #c5a059;
 }
 
-/* Force dark theme overrides on container components with light utility classes */
-.bg-\[\#FBFBFA\], 
-.bg-stone-50, 
+/* Superfícies explícitas do app → grafite mais claro */
+.bg-\[\#0d0d0d\], .bg-\[\#0c0c0c\], .bg-\[\#070707\], #admin-backoffice-main {
+  background-color: #141821 !important;
+}
+.bg-\[\#090909\], #workspace-admin, #inner-view-admin {
+  background-color: #1a1f29 !important;
+  color: #e7eaf0 !important;
+}
+
+/* Light utility classes forçadas para a superfície de painel */
+.bg-\[\#FBFBFA\],
+.bg-stone-50,
 .bg-stone-100,
 .bg-neutral-50,
 .bg-slate-50,
 .bg-gray-50,
 .bg-slate-100,
-.bg-[#FBFBFA],
-#inner-view-admin {
-  background-color: #0d0d0d !important;
-  color: #e5e5e5 !important;
+.bg-[#FBFBFA] {
+  background-color: #222a37 !important;
+  color: #e7eaf0 !important;
 }
 
 /* Card components */
@@ -47,15 +63,15 @@ html, body, #root, #ca-ro-prime-main-driver {
 .bg-\[\#ffffff\],
 .bg-[#ffffff],
 .bg-card {
-  background-color: #121212 !important;
-  color: #e5e5e5 !important;
+  background-color: #222a37 !important;
+  color: #e7eaf0 !important;
 }
 
 /* Custom cards styling override */
 [id^="card-"], 
 .rounded-xl, 
 .rounded-2xl {
-  border-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
 }
 
 /* Modals & Dialog overlays */
@@ -64,20 +80,20 @@ html, body, #root, #ca-ro-prime-main-driver {
   backdrop-filter: blur(4px);
 }
 
-.fixed.inset-0.flex + div, 
+.fixed.inset-0.flex + div,
 .fixed.inset-0.flex > div,
 div[role="dialog"],
 form.bg-white,
 .fixed.inset-0 .bg-white {
-  background-color: #121212 !important;
-  color: #e5e5e5 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.8) !important;
+  background-color: #222a37 !important;
+  color: #e7eaf0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.6) !important;
 }
 
 /* Input Fields, Selection boxes, Textareas */
-input, 
-select, 
+input,
+select,
 textarea,
 input[type="text"],
 input[type="number"],
@@ -85,10 +101,10 @@ input[type="date"],
 input[type="search"],
 .bg-gray-50 input,
 .bg-stone-50 select {
-  background-color: #181818 !important;
-  color: #e5e5e5 !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  border-radius: 6px !important;
+  background-color: #2a3342 !important;
+  color: #e7eaf0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 8px !important;
 }
 
 input:focus, 
@@ -113,12 +129,12 @@ textarea:focus {
 .border-[#E9E6E0],
 .border-stone-300,
 .border-dashed {
-  border-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
 }
 
 /* Subtle separators */
 .divide-y > *, .divide-x > * {
-  border-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
 }
 
 /* Text elements & color overrides */
@@ -128,21 +144,21 @@ textarea:focus {
 .text-slate-900,
 .text-[#121212],
 .text-black {
-  color: #e5e5e5 !important;
+  color: #f1f4f8 !important;
 }
 
 .text-gray-700,
 .text-gray-850,
 .text-stone-700,
 .text-[#2A2A2A] {
-  color: #c4c4c4 !important;
+  color: #cdd3dd !important;
 }
 
 .text-gray-650,
 .text-gray-600,
 .text-stone-600,
 .text-slate-600 {
-  color: #a3a3a3 !important;
+  color: #aeb6c3 !important;
 }
 
 .text-gray-500,
@@ -150,13 +166,13 @@ textarea:focus {
 .text-[#9C9893],
 .text-stone-500,
 .text-slate-500 {
-  color: #737373 !important;
+  color: #8b95a5 !important;
 }
 
 .text-gray-400,
 .text-stone-400,
 .text-slate-400 {
-  color: #616161 !important;
+  color: #78889b !important;
 }
 
 /* Title Font overrides - Elegant display serif */
@@ -209,38 +225,38 @@ h1, h2, h3, h4,
 
 /* Form layout & table items */
 thead, th {
-  background-color: #121212 !important;
-  color: #a3a3a3 !important;
+  background-color: #222a37 !important;
+  color: #aeb6c3 !important;
 }
 
 tr:hover {
-  background-color: rgba(255, 255, 255, 0.02) !important;
+  background-color: rgba(255, 255, 255, 0.03) !important;
 }
 
 .bg-\[\#FAF9F5\],
 .bg-stone-50 {
-  background-color: #121212 !important;
+  background-color: #222a37 !important;
 }
 
 /* Chat boxes logic style */
 .bg-[#FBFBFA] .border-[#E9E6E0],
 .bg-[#F2EFE9] .p-3 {
-  background-color: #181818 !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
+  background-color: #2a3342 !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
 }
 
 /* Mobile Simulation Screen Container overrides (EmployeePortal) */
 .bg-[#121212].border-t-4.border-b-4 {
-  background-color: #0d0d0d !important;
+  background-color: #141821 !important;
 }
 .bg-slate-50, .bg-[#F2EFE9] {
-  background-color: #121212 !important;
+  background-color: #222a37 !important;
 }
 
 /* Dashboard statistics indicator background overrides */
 .hover\:shadow-md {
-  background-color: #121212 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background-color: #222a37 !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
 }
 
 /* File uploads drag & drop zone overrides */
@@ -255,9 +271,9 @@ tr:hover {
 
 /* Recharts / tooltip / chart styling overrides */
 .recharts-default-tooltip {
-  background-color: #121212 !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  color: #e5e5e5 !important;
+  background-color: #222a37 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #e7eaf0 !important;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -274,7 +290,7 @@ tr:hover {
 /* Tipografia premium */
 html, body, #root, #ca-ro-prime-main-driver {
   font-family: "Sora", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-  background-color: #07070a !important;
+  background-color: #141821 !important;
   letter-spacing: -0.01em;
 }
 
@@ -297,10 +313,10 @@ html, body, #root, #ca-ro-prime-main-driver {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(40% 60% at 16% 10%, rgba(197, 160, 89, 0.26), transparent 70%),
-    radial-gradient(36% 55% at 88% 6%, rgba(94, 227, 200, 0.16), transparent 70%),
-    radial-gradient(34% 50% at 58% 0%, rgba(140, 110, 255, 0.13), transparent 72%);
-  filter: blur(6px);
+    radial-gradient(42% 60% at 14% 8%, rgba(94, 227, 200, 0.14), transparent 70%),
+    radial-gradient(38% 55% at 90% 4%, rgba(197, 160, 89, 0.18), transparent 70%),
+    radial-gradient(40% 55% at 60% 0%, rgba(96, 132, 255, 0.12), transparent 72%);
+  filter: blur(8px);
   animation: caroAurora 18s ease-in-out infinite alternate;
 }
 
@@ -324,18 +340,18 @@ html, body, #root, #ca-ro-prime-main-driver {
 /* Conteúdo acima das camadas ambiente */
 #active-viewport, #login-unified-portal > * { position: relative; z-index: 1; }
 
-/* Glassmorphism — cartões translúcidos com brilho interno */
+/* Glassmorphism — superfícies de painel translúcidas, grafite claro */
 .bg-\[\#121212\], .bg-\[\#0f0f0f\], .bg-\[\#0f0f0f\]\/95 {
-  background-color: rgba(18, 18, 22, 0.66) !important;
-  backdrop-filter: blur(14px) saturate(1.15);
-  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  background-color: rgba(34, 42, 55, 0.72) !important;
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
 }
 
 [id^="card-"], .rounded-xl, .rounded-2xl {
   border-color: rgba(255, 255, 255, 0.10) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 18px 50px -20px rgba(0, 0, 0, 0.8) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 14px 36px -18px rgba(7, 11, 20, 0.7) !important;
 }
 
 /* Botão dourado com brilho de luxo */
@@ -354,8 +370,8 @@ html, body, #root, #ca-ro-prime-main-driver {
 .caro-glow { box-shadow: 0 0 0 1px rgba(197,160,89,0.25), 0 0 40px -8px rgba(197,160,89,0.45); }
 .caro-glow-neon { box-shadow: 0 0 0 1px rgba(94,227,200,0.25), 0 0 38px -10px rgba(94,227,200,0.5); }
 
-/* Scrollbar dourada refinada */
-::-webkit-scrollbar-thumb { background: linear-gradient(#3a3a3a, #2a2a2a); }
+/* Scrollbar refinada */
+::-webkit-scrollbar-thumb { background: linear-gradient(#3a4250, #2c3340); }
 ::-webkit-scrollbar-thumb:hover { background: linear-gradient(#c5a059, #8e6d2a); }
 
 /* Foco com glow futurista */
