@@ -457,14 +457,7 @@ export default function AdminPortal({
             </div>
           </div>
           <div className="pt-2 border-t border-[#2c2c2c] space-y-2.5">
-            <button 
-              onClick={() => onChangeProfile('client')}
-              className="w-full bg-[#242424] hover:bg-[#c5a059] text-stone-300 hover:text-black text-[9px] font-mono py-1.5 px-2 rounded-lg transition text-left flex items-center justify-between"
-            >
-              <span>Ver Portal do Cliente (VIP)</span>
-              <ChevronRight className="w-3 h-3" />
-            </button>
-            <button 
+            <button
               onClick={onLogout}
               className="w-full bg-red-950/30 hover:bg-red-950/80 border border-red-900/40 text-red-300 text-[10px] font-mono py-1.5 px-2 rounded-lg transition text-center font-bold tracking-wider"
             >
@@ -486,15 +479,15 @@ export default function AdminPortal({
               <Menu className="w-5 h-5 text-[#c5a059]" />
             </button>
             <h1 className="font-serif font-light text-base md:text-lg tracking-wide text-white">
-              {activeTab === 'dashboard' && 'Visão Geral Executiva'}
-              {activeTab === 'crm' && 'CRM - Painel de Fichas de Clientes VIP'}
-              {activeTab === 'services' && 'Catálogo de Serviços de Alto Padrão'}
-              {activeTab === 'quotes' && 'Orçamentos & Propostas Contratuais'}
-              {activeTab === 'orders' && 'Gestão de Atendimentos & Ordens de Trabalho'}
-              {activeTab === 'calendar' && 'Escala Cooperativa da Agenda'}
-              {activeTab === 'finance' && 'Fluxo de Caixa & Contabilidade Corporativa'}
-              {activeTab === 'permissions' && 'Acessos & Controle de Colaboradores'}
-              {activeTab === 'reports' && 'Relatórios & Business Intelligence'}
+              {activeTab === 'dashboard' && 'Visão Geral'}
+              {activeTab === 'crm' && 'Clientes'}
+              {activeTab === 'services' && 'Catálogo de Serviços'}
+              {activeTab === 'quotes' && 'Orçamentos'}
+              {activeTab === 'orders' && 'Ordens de Serviço'}
+              {activeTab === 'calendar' && 'Agenda'}
+              {activeTab === 'finance' && 'Fluxo de Caixa'}
+              {activeTab === 'permissions' && 'Acessos & Colaboradores'}
+              {activeTab === 'reports' && 'Relatórios'}
             </h1>
           </div>
           <div className="flex items-center space-x-6">
@@ -631,16 +624,16 @@ export default function AdminPortal({
                     <div className="absolute top-0 right-0 p-8 opacity-10">
                       <Sparkles className="w-40 h-40 text-[#c5a059]" />
                     </div>
-                    <span className="text-[10px] font-mono tracking-widest text-[#c5a059] uppercase block mb-1">Demonstração de Rota Rápida</span>
-                    <h4 className="font-serif text-[#e5e5e5] text-base mb-2">Simule o ciclo automatizado do sistema:</h4>
+                    <span className="text-[10px] font-mono tracking-widest text-[#c5a059] uppercase block mb-1">Começo Rápido</span>
+                    <h4 className="font-serif text-[#e5e5e5] text-base mb-2">Em 3 passos você fecha um trabalho:</h4>
                     <p className="text-xs text-stone-400 mb-4 max-w-lg leading-relaxed">
-                      1. Vá em <strong className="text-white hover:underline cursor-pointer hover:text-[#c5a059]" onClick={() => setActiveTab('quotes')}>Orçamentos</strong>, crie um orçamento e aprove-o ou envie-o de imediato.<br />
-                      2. Vá em <strong className="text-white hover:underline cursor-pointer hover:text-[#c5a059]" onClick={() => setActiveTab('orders')}>Ordens de Serviço</strong> para ver a O.S. gerada na hora.<br />
-                      3. Acesse o <strong className="text-white hover:underline cursor-pointer hover:text-[#c5a059]" onClick={() => onChangeProfile('client')}>Portal do Cliente VIP</strong> para simular a visão do pagador.
+                      1. Em <strong className="text-white hover:underline cursor-pointer hover:text-[#c5a059]" onClick={() => setActiveTab('services')}>Serviços</strong>, cadastre o que você oferece (nome + preço).<br />
+                      2. Em <strong className="text-white hover:underline cursor-pointer hover:text-[#c5a059]" onClick={() => setActiveTab('quotes')}>Orçamentos</strong>, gere a proposta e baixe o PDF com sua logo.<br />
+                      3. Acompanhe a entrega em <strong className="text-white hover:underline cursor-pointer hover:text-[#c5a059]" onClick={() => setActiveTab('orders')}>Ordens de Serviço</strong> e receba no <strong className="text-white hover:underline cursor-pointer hover:text-[#c5a059]" onClick={() => setActiveTab('finance')}>Financeiro</strong>.
                     </p>
                     <div className="flex space-x-3">
                       <LuxuryButton variant="gold" onClick={() => setIsNewQuoteModalOpen(true)}>
-                        Criar Orçamento de Alta Fidelidade
+                        Criar Orçamento
                       </LuxuryButton>
                     </div>
                   </div>
@@ -648,12 +641,12 @@ export default function AdminPortal({
 
                 {/* Sidebar summary on Dash */}
                 <div className="space-y-6">
-                  <h3 className="font-serif font-light text-white tracking-wide text-base">Canais de Atendimento VIP</h3>
+                  <h3 className="font-serif font-light text-white tracking-wide text-base">Mensagens</h3>
                   <div className="bg-[#121212] border border-white/5 rounded-xl p-5 space-y-4 shadow-xl">
-                    <p className="text-xs text-[#9C9893] leading-relaxed">
-                      Sincronização ativa em tempo real entre a mesa executiva e os proprietários VIP.
-                    </p>
-                    
+                    {chatThreads.length === 0 && (
+                      <p className="text-xs text-[#9C9893] leading-relaxed text-center py-2">Nenhuma conversa ainda.</p>
+                    )}
+
                     <div className="pt-2 divide-y divide-white/5">
                       {chatThreads.map((thread) => (
                         <div 
