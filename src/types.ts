@@ -149,8 +149,9 @@ export interface StaffUser {
   id: string;
   name: string;
   email: string;
+  login: string; // username used to sign in
   password?: string;
-  role: 'admin' | 'employee';
+  role: 'admin' | 'employee' | 'developer';
   permissions: {
     dashboard: boolean;
     crm: boolean;

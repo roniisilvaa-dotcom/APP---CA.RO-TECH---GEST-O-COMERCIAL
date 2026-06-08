@@ -495,10 +495,11 @@ export const INITIAL_CHAT_MESSAGES: ChatMessage[] = [
 
 export const INITIAL_STAFF_USERS: StaffUser[] = [
   {
-    id: 'st-1',
-    name: 'Carlos Eduardo (Admin)',
-    email: 'admin@carotech.com',
-    password: 'admin123',
+    id: 'st-adm',
+    name: 'Administrador CA.RO',
+    email: 'adm@carostudio.com.br',
+    login: 'admcaro',
+    password: 'admcaro',
     role: 'admin',
     status: 'Ativo',
     permissions: {
@@ -513,39 +514,22 @@ export const INITIAL_STAFF_USERS: StaffUser[] = [
     }
   },
   {
-    id: 'st-2',
-    name: 'Juliana Mendes (Funcionário)',
-    email: 'tecnico@carotech.com',
-    password: 'tecnico123',
-    role: 'employee',
+    id: 'st-dev',
+    name: 'Desenvolvedor CA.RO',
+    email: 'dev@carostudio.com.br',
+    login: 'devcaro',
+    password: 'devcaro',
+    role: 'developer',
     status: 'Ativo',
     permissions: {
       dashboard: true,
       crm: true,
-      services: false,
+      services: true,
       quotes: true,
       orders: true,
       calendar: true,
-      finance: false,
-      permissions: false
-    }
-  },
-  {
-    id: 'st-3',
-    name: 'Ricardo Mota (Especialista)',
-    email: 'ricardo@carotech.com',
-    password: 'tecnico123',
-    role: 'employee',
-    status: 'Ativo',
-    permissions: {
-      dashboard: true,
-      crm: false,
-      services: false,
-      quotes: false,
-      orders: true,
-      calendar: true,
-      finance: false,
-      permissions: false
+      finance: true,
+      permissions: true
     }
   }
 ];

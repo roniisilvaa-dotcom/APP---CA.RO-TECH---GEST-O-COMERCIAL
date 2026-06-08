@@ -1721,6 +1721,7 @@ export default function AdminPortal({
                 id: `st-${staffUsers.length + 1}`,
                 name: newStaffName,
                 email: newStaffEmail,
+                login: (newStaffEmail.split('@')[0] || newStaffName).toLowerCase().replace(/\s+/g, ''),
                 password: newStaffPassword,
                 role: newStaffRole,
                 status: 'Ativo',
