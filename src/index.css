@@ -1,0 +1,261 @@
+@import "tailwindcss";
+
+@theme {
+  --color-gold: #c5a059;
+  --font-serif: Georgia, Cambria, "Times New Roman", Times, serif;
+}
+
+/* Base style resets to enforce Sophisticated Dark theme natively */
+html, body, #root, #ca-ro-prime-main-driver {
+  background-color: #0d0d0d !important;
+  color: #e5e5e5 !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+}
+
+/* Custom premium scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0d0d0d;
+}
+::-webkit-scrollbar-thumb {
+  background: #252525;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #c5a059;
+}
+
+/* Force dark theme overrides on container components with light utility classes */
+.bg-\[\#FBFBFA\], 
+.bg-stone-50, 
+.bg-stone-100,
+.bg-neutral-50,
+.bg-slate-50,
+.bg-gray-50,
+.bg-slate-100,
+.bg-[#FBFBFA],
+#inner-view-admin {
+  background-color: #0d0d0d !important;
+  color: #e5e5e5 !important;
+}
+
+/* Card components */
+.bg-white,
+.bg-\[\#ffffff\],
+.bg-[#ffffff],
+.bg-card {
+  background-color: #121212 !important;
+  color: #e5e5e5 !important;
+}
+
+/* Custom cards styling override */
+[id^="card-"], 
+.rounded-xl, 
+.rounded-2xl {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Modals & Dialog overlays */
+.fixed.inset-0.bg-black\/50, .fixed.inset-0.bg-black\/40 {
+  background-color: rgba(0, 0, 0, 0.8) !important;
+  backdrop-filter: blur(4px);
+}
+
+.fixed.inset-0.flex + div, 
+.fixed.inset-0.flex > div,
+div[role="dialog"],
+form.bg-white,
+.fixed.inset-0 .bg-white {
+  background-color: #121212 !important;
+  color: #e5e5e5 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.8) !important;
+}
+
+/* Input Fields, Selection boxes, Textareas */
+input, 
+select, 
+textarea,
+input[type="text"],
+input[type="number"],
+input[type="date"],
+input[type="search"],
+.bg-gray-50 input,
+.bg-stone-50 select {
+  background-color: #181818 !important;
+  color: #e5e5e5 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 6px !important;
+}
+
+input:focus, 
+select:focus, 
+textarea:focus {
+  border-color: #c5a059 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 1px #c5a059 !important;
+}
+
+/* Override borders */
+.border,
+.border-t,
+.border-b,
+.border-l,
+.border-r,
+.border-gray-100,
+.border-gray-250,
+.border-gray-200,
+.border-stone-100,
+.border-stone-200,
+.border-[#E9E6E0],
+.border-stone-300,
+.border-dashed {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Subtle separators */
+.divide-y > *, .divide-x > * {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Text elements & color overrides */
+.text-gray-950,
+.text-gray-900,
+.text-stone-900,
+.text-slate-900,
+.text-[#121212],
+.text-black {
+  color: #e5e5e5 !important;
+}
+
+.text-gray-700,
+.text-gray-850,
+.text-stone-700,
+.text-[#2A2A2A] {
+  color: #c4c4c4 !important;
+}
+
+.text-gray-650,
+.text-gray-600,
+.text-stone-600,
+.text-slate-600 {
+  color: #a3a3a3 !important;
+}
+
+.text-gray-500,
+.text-[#7C7873],
+.text-[#9C9893],
+.text-stone-500,
+.text-slate-500 {
+  color: #737373 !important;
+}
+
+.text-gray-400,
+.text-stone-400,
+.text-slate-400 {
+  color: #616161 !important;
+}
+
+/* Title Font overrides - Elegant display serif */
+.font-serif,
+h1, h2, h3, h4,
+.serif {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+}
+
+/* Tracking/Letter-spacing for luxurious touch */
+.tracking-premium,
+.tracking-[0.25em],
+.tracking-[0.4em] {
+  letter-spacing: 0.15em !important;
+}
+
+/* Custom premium badge & gold accents */
+.text-\[\#D4AF37\],
+.text-[#D4AF37],
+.gold {
+  color: #c5a059 !important;
+}
+
+.border-gold,
+.border-\[\#D4AF37\] {
+  border-color: #c5a059 !important;
+}
+
+.bg-gold,
+.bg-\[\#D4AF37\] {
+  background-color: #c5a059 !important;
+  color: #000000 !important;
+}
+
+/* Navigation items hover & selections */
+.bg-\[\#F2EFE9\], 
+.bg-stone-100.text-stone-900,
+.bg-blue-50,
+.bg-indigo-50 {
+  background-color: rgba(197, 160, 89, 0.1) !important;
+  color: #c5a059 !important;
+}
+
+.hover\:bg-\[\#FBFBFA\]:hover, 
+.hover\:bg-gray-50:hover, 
+.hover\:bg-[#FBFBFA]:hover,
+.hover\:bg-[#F2EFE9]:hover {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+/* Form layout & table items */
+thead, th {
+  background-color: #121212 !important;
+  color: #a3a3a3 !important;
+}
+
+tr:hover {
+  background-color: rgba(255, 255, 255, 0.02) !important;
+}
+
+.bg-\[\#FAF9F5\],
+.bg-stone-50 {
+  background-color: #121212 !important;
+}
+
+/* Chat boxes logic style */
+.bg-[#FBFBFA] .border-[#E9E6E0],
+.bg-[#F2EFE9] .p-3 {
+  background-color: #181818 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Mobile Simulation Screen Container overrides (EmployeePortal) */
+.bg-[#121212].border-t-4.border-b-4 {
+  background-color: #0d0d0d !important;
+}
+.bg-slate-50, .bg-[#F2EFE9] {
+  background-color: #121212 !important;
+}
+
+/* Dashboard statistics indicator background overrides */
+.hover\:shadow-md {
+  background-color: #121212 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+/* File uploads drag & drop zone overrides */
+.border-dashed.border-gray-300 {
+  border-color: rgba(197, 160, 89, 0.3) !important;
+  background-color: rgba(197, 160, 89, 0.02) !important;
+}
+.border-dashed.border-gray-300:hover {
+  border-color: #c5a059 !important;
+  background-color: rgba(197, 160, 89, 0.05) !important;
+}
+
+/* Recharts / tooltip / chart styling overrides */
+.recharts-default-tooltip {
+  background-color: #121212 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #e5e5e5 !important;
+}
