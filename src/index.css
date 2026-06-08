@@ -140,9 +140,18 @@ textarea:focus {
 /* Text elements & color overrides */
 .text-gray-950,
 .text-gray-900,
+.text-gray-800,
 .text-stone-900,
+.text-stone-800,
 .text-slate-900,
-.text-[#121212],
+.text-zinc-800,
+.text-zinc-900,
+.text-neutral-800,
+.text-neutral-900,
+.text-\[\#121212\],
+.text-\[\#1c1a17\],
+.text-\[\#23381F\],
+.text-\[\#1A2F3D\],
 .text-black {
   color: #f1f4f8 !important;
 }
@@ -150,7 +159,9 @@ textarea:focus {
 .text-gray-700,
 .text-gray-850,
 .text-stone-700,
-.text-[#2A2A2A] {
+.text-zinc-700,
+.text-neutral-700,
+.text-\[\#2A2A2A\] {
   color: #cdd3dd !important;
 }
 
@@ -341,7 +352,8 @@ html, body, #root, #ca-ro-prime-main-driver {
 #active-viewport, #login-unified-portal > * { position: relative; z-index: 1; }
 
 /* Glassmorphism — superfícies de painel translúcidas, grafite claro */
-.bg-\[\#121212\], .bg-\[\#0f0f0f\], .bg-\[\#0f0f0f\]\/95 {
+.bg-\[\#121212\], .bg-\[\#0f0f0f\], .bg-\[\#0f0f0f\]\/95,
+.bg-\[\#101010\], .bg-\[\#0a0a0a\], .bg-\[\#1a1a1a\], .bg-\[\#181818\] {
   background-color: rgba(34, 42, 55, 0.72) !important;
   backdrop-filter: blur(16px) saturate(1.2);
   -webkit-backdrop-filter: blur(16px) saturate(1.2);

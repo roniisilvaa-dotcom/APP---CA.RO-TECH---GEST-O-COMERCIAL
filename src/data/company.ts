@@ -11,8 +11,9 @@ export interface CompanyProfile {
   address: string;     // Endereço completo
   city: string;
   website: string;
-  logoDataUrl: string; // Logo em base64 (data URL) ou vazio
-  accent: string;      // Cor de destaque dos documentos
+  logoDataUrl: string;  // Logo em base64 (data URL) ou vazio
+  photoDataUrl: string; // Foto (fachada/responsável) em base64 ou vazio
+  accent: string;       // Cor de destaque dos documentos
 }
 
 const STORAGE_KEY = 'caro_company';
@@ -26,6 +27,7 @@ export const DEFAULT_COMPANY: CompanyProfile = {
   city: '',
   website: 'carostudio.com.br',
   logoDataUrl: '',
+  photoDataUrl: '',
   accent: '#c5a059',
 };
 

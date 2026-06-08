@@ -6,12 +6,13 @@
 import React, { useState } from 'react';
 import { Client, Service, Quote, ServiceOrder, RecurrenceSetting, ChatMessage, ChatThread, FinanceRecord, StaffUser, ServiceOrderChecklistItem } from '../types';
 import { Card, LuxuryButton, PremiumBadge, LUXURY_THEME } from './Aesthetics';
-import { getCompany } from '../data/company';
+import { getCompany, saveCompany, CompanyProfile } from '../data/company';
 import { 
   Users, Briefcase, FileText, ClipboardList, Calendar, MessageSquare, DollarSign, BarChart3, 
   Plus, Search, HelpCircle, Check, ArrowRight, Download, Eye, Send, CheckCircle2, AlertTriangle, 
   X, MapPin, Phone, Mail, Clock, Shield, Award, Sparkles, Filter, ChevronRight, CheckSquare, Square, Menu,
-  Sliders, Lock, Unlock, ShieldAlert, Edit, Trash2, Save, FileSpreadsheet
+  Sliders, Lock, Unlock, ShieldAlert, Edit, Trash2, Save, FileSpreadsheet,
+  Settings, Building2, UploadCloud, Image as ImageIcon
 } from 'lucide-react';
 
 interface AdminPortalProps {
@@ -77,7 +78,23 @@ export default function AdminPortal({
   onUpdateStaffUser,
   onLogout
 }: AdminPortalProps) {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'crm' | 'services' | 'quotes' | 'orders' | 'calendar' | 'finance' | 'reports' | 'permissions'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'crm' | 'services' | 'quotes' | 'orders' | 'calendar' | 'finance' | 'reports' | 'permissions' | 'settings'>('dashboard');
+
+  // Configurações da empresa (logo, foto, CNPJ, etc.)
+  const [company, setCompany] = useState<CompanyProfile>(() => getCompany());
+  const patchCompany = (patch: Partial<CompanyProfile>) => setCompany(prev => ({ ...prev, ...patch }));
+  const handleCompanyImage = (field: 'logoDataUrl' | 'photoDataUrl', file?: File) => {
+    if (!file) return;
+    if (file.size > 800_000) { triggerToast('Imagem muito grande (máx ~800 KB). Use uma menor.', 'error'); return; }
+    const reader = new FileReader();
+    reader.onload = () => patchCompany({ [field]: String(reader.result) } as Partial<CompanyProfile>);
+    reader.readAsDataURL(file);
+  };
+  const handleSaveCompany = () => {
+    saveCompany(company);
+    document.title = `${company.name} | GESTÃO`;
+    triggerToast('Dados da empresa salvos! Já aparecem nos orçamentos.', 'success');
+  };
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
@@ -409,6 +426,7 @@ export default function AdminPortal({
             { id: 'calendar', label: 'Agenda Inteligente', icon: Calendar, permissionKey: 'calendar' },
             { id: 'finance', label: 'Fluxo Financeiro', icon: DollarSign, permissionKey: 'finance' },
             { id: 'permissions', label: 'Controle de Equipes', icon: Sliders, permissionKey: 'permissions' },
+            { id: 'settings', label: 'Configurações', icon: Settings, permissionKey: 'permissions' },
           ]
           .filter(item => {
             if (!loggedStaff) return true;
@@ -488,6 +506,7 @@ export default function AdminPortal({
               {activeTab === 'finance' && 'Fluxo de Caixa'}
               {activeTab === 'permissions' && 'Acessos & Colaboradores'}
               {activeTab === 'reports' && 'Relatórios'}
+              {activeTab === 'settings' && 'Configurações da Empresa'}
             </h1>
           </div>
           <div className="flex items-center space-x-6">
@@ -1689,6 +1708,106 @@ export default function AdminPortal({
                     </Card>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {/* ───────────── CONFIGURAÇÕES DA EMPRESA ───────────── */}
+          {activeTab === 'settings' && (
+            <div className="max-w-3xl mx-auto space-y-6">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-[#c5a059]/10 border border-[#c5a059]/30">
+                  <Building2 className="w-5 h-5 text-[#c5a059]" />
+                </div>
+                <div>
+                  <h2 className="font-serif text-xl text-white">Dados da Empresa</h2>
+                  <p className="text-xs text-stone-400 mt-0.5">Logo, foto, CNPJ e contatos — aparecem nos orçamentos em PDF e no WhatsApp.</p>
+                </div>
+              </div>
+
+              {/* Logo + Foto */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-[#121212] border border-white/5 rounded-xl p-5">
+                  <p className="text-[10px] uppercase font-mono tracking-wider text-stone-400 mb-3">Logo da empresa</p>
+                  <div className="flex items-center gap-4">
+                    {company.logoDataUrl ? (
+                      <img src={company.logoDataUrl} alt="Logo" className="h-20 w-20 object-contain rounded-lg bg-white/5 p-1.5 border border-white/10" />
+                    ) : (
+                      <div className="h-20 w-20 rounded-lg flex items-center justify-center text-2xl font-serif font-bold" style={{ background: company.accent, color: '#000' }}>
+                        {(company.name || 'CA').slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="space-y-2">
+                      <label className="inline-flex items-center gap-2 text-[11px] font-mono px-3 py-2 rounded-lg bg-[#c5a059] text-black font-bold cursor-pointer hover:bg-[#d4b06a] transition">
+                        <UploadCloud className="w-4 h-4" /> Enviar logo
+                        <input type="file" accept="image/*" className="hidden" onChange={e => handleCompanyImage('logoDataUrl', e.target.files?.[0])} />
+                      </label>
+                      {company.logoDataUrl && (
+                        <button onClick={() => patchCompany({ logoDataUrl: '' })} className="block text-[10px] font-mono text-red-400 hover:text-red-300 cursor-pointer">Remover</button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-[#121212] border border-white/5 rounded-xl p-5">
+                  <p className="text-[10px] uppercase font-mono tracking-wider text-stone-400 mb-3">Foto (fachada / responsável)</p>
+                  <div className="flex items-center gap-4">
+                    {company.photoDataUrl ? (
+                      <img src={company.photoDataUrl} alt="Foto" className="h-20 w-20 object-cover rounded-lg border border-white/10" />
+                    ) : (
+                      <div className="h-20 w-20 rounded-lg flex items-center justify-center bg-white/5 border border-white/10 border-dashed">
+                        <ImageIcon className="w-6 h-6 text-stone-500" />
+                      </div>
+                    )}
+                    <div className="space-y-2">
+                      <label className="inline-flex items-center gap-2 text-[11px] font-mono px-3 py-2 rounded-lg bg-[#1e1e1e] text-white border border-white/10 font-bold cursor-pointer hover:bg-[#2a2a2a] transition">
+                        <UploadCloud className="w-4 h-4" /> Enviar foto
+                        <input type="file" accept="image/*" className="hidden" onChange={e => handleCompanyImage('photoDataUrl', e.target.files?.[0])} />
+                      </label>
+                      {company.photoDataUrl && (
+                        <button onClick={() => patchCompany({ photoDataUrl: '' })} className="block text-[10px] font-mono text-red-400 hover:text-red-300 cursor-pointer">Remover</button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Campos */}
+              <div className="bg-[#121212] border border-white/5 rounded-xl p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                {[
+                  { key: 'name', label: 'Nome da empresa', ph: 'CA.RO TECH', full: true },
+                  { key: 'document', label: 'CNPJ / CPF', ph: '00.000.000/0001-00' },
+                  { key: 'phone', label: 'Telefone / WhatsApp', ph: '(00) 90000-0000' },
+                  { key: 'email', label: 'E-mail', ph: 'contato@empresa.com.br' },
+                  { key: 'website', label: 'Site', ph: 'suaempresa.com.br' },
+                  { key: 'address', label: 'Endereço', ph: 'Rua, número, bairro', full: true },
+                  { key: 'city', label: 'Cidade / UF', ph: 'São Paulo, SP' },
+                ].map(f => (
+                  <div key={f.key} className={f.full ? 'md:col-span-2' : ''}>
+                    <label className="block text-[10px] uppercase font-mono tracking-wider text-stone-400 mb-1">{f.label}</label>
+                    <input
+                      type="text"
+                      placeholder={f.ph}
+                      value={(company as any)[f.key] || ''}
+                      onChange={e => patchCompany({ [f.key]: e.target.value } as Partial<CompanyProfile>)}
+                      className="w-full bg-[#1a1a1a] border border-white/10 rounded-lg text-sm py-2.5 px-3 text-white focus:outline-none focus:border-[#c5a059]"
+                    />
+                  </div>
+                ))}
+                <div>
+                  <label className="block text-[10px] uppercase font-mono tracking-wider text-stone-400 mb-1">Cor de destaque</label>
+                  <div className="flex items-center gap-2">
+                    <input type="color" value={company.accent} onChange={e => patchCompany({ accent: e.target.value })} className="h-10 w-14 bg-transparent border border-white/10 rounded cursor-pointer" />
+                    <input value={company.accent} onChange={e => patchCompany({ accent: e.target.value })} className="flex-1 bg-[#1a1a1a] border border-white/10 rounded-lg text-sm py-2.5 px-3 text-white focus:outline-none focus:border-[#c5a059]" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <p className="text-[11px] text-stone-500 font-mono">Salvo neste dispositivo. Use o painel do desenvolvedor para backup completo.</p>
+                <LuxuryButton variant="gold" onClick={handleSaveCompany}>
+                  <Save className="w-4 h-4 inline mr-1.5" /> Salvar Configurações
+                </LuxuryButton>
               </div>
             </div>
           )}
