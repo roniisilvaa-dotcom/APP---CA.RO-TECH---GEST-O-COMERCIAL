@@ -18,6 +18,18 @@ import LoginPortal from './components/LoginPortal';
 import DevPortal from './components/DevPortal';
 import { Sliders, CheckCircle, Flame, Sparkles } from 'lucide-react';
 
+// Seed guard: ao subir uma nova "fábrica" (app zerado), limpa dados operacionais
+// antigos que possam estar no navegador, garantindo que todos vejam o estado limpo.
+const SEED_VERSION = '2026-06-08-zero';
+if (typeof window !== 'undefined' && localStorage.getItem('caro_seed_version') !== SEED_VERSION) {
+  [
+    'caro_clients', 'caro_services', 'caro_quotes', 'caro_orders',
+    'caro_recurrences', 'caro_finance', 'caro_chat_threads',
+    'caro_chat_messages', 'caro_staff',
+  ].forEach(k => localStorage.removeItem(k));
+  localStorage.setItem('caro_seed_version', SEED_VERSION);
+}
+
 export default function App() {
   // 1. Dynamic staff accounts and session state engines
   const [staffUsers, setStaffUsers] = useState<StaffUser[]>(() => {
