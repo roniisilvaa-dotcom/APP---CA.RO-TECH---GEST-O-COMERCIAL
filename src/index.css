@@ -386,103 +386,22 @@ input:focus, select:focus, textarea:focus {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   TEMA CLARO DO WORKSPACE (admin)  ·  baseado no protótipo
-   Sidebar/header escuros + conteúdo creme claro (dark sidebar UX)
-   Escopado em #admin-backoffice-main para NÃO afetar login/dev.
+   WORKSPACE INTERNO = MESMA COR DA TELA DE LOGIN
+   Grafite #141821 com o mesmo brilho aurora; conteúdo legível.
    ═══════════════════════════════════════════════════════════════ */
 
 #admin-backoffice-main {
   background:
-    radial-gradient(circle at top left, rgba(199,168,107,0.20), transparent 36%),
-    linear-gradient(135deg, #fbf8f2 0%, #efe6d8 52%, #f8f5ef 100%) !important;
-  color: #1c1a17 !important;
+    radial-gradient(42% 58% at 12% 6%, rgba(94,227,200,0.10), transparent 70%),
+    radial-gradient(40% 55% at 92% 2%, rgba(197,160,89,0.13), transparent 70%),
+    radial-gradient(44% 55% at 62% 0%, rgba(96,132,255,0.09), transparent 72%),
+    #141821 !important;
+  color: #e7eaf0 !important;
 }
 
-/* Chrome permanece escuro (como no protótipo) */
-#admin-backoffice-main aside { background-color: #141414 !important; }
-#workspace-admin > header { background-color: rgba(17,17,17,0.97) !important; }
-
-/* Workspace e conteúdo claros */
-#workspace-admin, #inner-view-admin { background: transparent !important; color: #1c1a17 !important; }
-
-/* Cartões/painéis claros translúcidos (conteúdo + modais) */
-#inner-view-admin .bg-\[\#121212\],
-#inner-view-admin .bg-\[\#0f0f0f\],
-#inner-view-admin .bg-\[\#101010\],
-#inner-view-admin .bg-\[\#0a0a0a\],
-#inner-view-admin .bg-\[\#1a1a1a\],
-#admin-backoffice-main .fixed.inset-0 .bg-white,
-#admin-backoffice-main .fixed.inset-0 .bg-\[\#121212\],
-#admin-backoffice-main .fixed.inset-0 .bg-\[\#0f0f0f\] {
-  background-color: rgba(255,255,255,0.80) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(1.05);
-  backdrop-filter: blur(16px) saturate(1.05);
-  border-color: rgba(28,26,23,0.10) !important;
-  box-shadow: 0 18px 50px -24px rgba(60,45,15,0.22) !important;
-  color: #1c1a17 !important;
-}
-
-/* Texto claro → escuro dentro do conteúdo e dos modais */
-#inner-view-admin .text-white, #inner-view-admin .text-stone-100,
-#inner-view-admin .text-stone-200, #inner-view-admin .text-stone-300,
-#inner-view-admin .text-neutral-100, #inner-view-admin .text-neutral-200,
-#inner-view-admin .text-zinc-100, #inner-view-admin .text-\[\#e5e5e5\],
-#inner-view-admin .text-\[\#e7eaf0\],
-#admin-backoffice-main .fixed.inset-0 .text-white,
-#admin-backoffice-main .fixed.inset-0 .text-stone-100,
-#admin-backoffice-main .fixed.inset-0 .text-stone-200,
-#admin-backoffice-main .fixed.inset-0 .text-stone-300,
-#admin-backoffice-main .fixed.inset-0 .text-\[\#e5e5e5\] {
-  color: #1c1a17 !important;
-}
-
-/* Textos mutos → cinza quente legível */
-#inner-view-admin .text-stone-400, #inner-view-admin .text-stone-500,
-#inner-view-admin .text-stone-600, #inner-view-admin .text-\[\#7C7873\],
-#inner-view-admin .text-\[\#9C9893\], #inner-view-admin .text-gray-400,
-#inner-view-admin .text-gray-500, #inner-view-admin .text-gray-600,
-#admin-backoffice-main .fixed.inset-0 .text-gray-500,
-#admin-backoffice-main .fixed.inset-0 .text-gray-600 {
-  color: #77706a !important;
-}
-
-/* Títulos / valores fortes bem escuros */
-#inner-view-admin .text-gray-900, #inner-view-admin .text-gray-950,
-#inner-view-admin .text-stone-900, #inner-view-admin .text-\[\#121212\],
-#inner-view-admin .text-black,
-#admin-backoffice-main .fixed.inset-0 .text-gray-900,
-#admin-backoffice-main .fixed.inset-0 .text-gray-950 {
-  color: #1c1a17 !important;
-}
-
-/* Bordas/hairlines escuras no conteúdo (preserva dourado) */
-#inner-view-admin .border, #inner-view-admin .border-t, #inner-view-admin .border-b,
-#inner-view-admin .border-l, #inner-view-admin .border-r,
-#inner-view-admin .border-white\/5, #inner-view-admin .border-white\/10,
-#inner-view-admin .divide-y > *, #inner-view-admin .divide-x > * {
-  border-color: rgba(28,26,23,0.10) !important;
-}
-
-/* Inputs claros no conteúdo e modais */
-#inner-view-admin input, #inner-view-admin select, #inner-view-admin textarea,
-#admin-backoffice-main .fixed.inset-0 input,
-#admin-backoffice-main .fixed.inset-0 select,
-#admin-backoffice-main .fixed.inset-0 textarea {
-  background-color: rgba(255,255,255,0.92) !important;
-  color: #1c1a17 !important;
-  border: 1px solid rgba(28,26,23,0.14) !important;
-}
-#inner-view-admin input::placeholder, #admin-backoffice-main .fixed.inset-0 input::placeholder { color: #a59d92 !important; }
-
-/* Tabelas claras */
-#inner-view-admin thead, #inner-view-admin th {
-  background-color: transparent !important;
-  color: #77706a !important;
-}
-#inner-view-admin tr:hover { background-color: rgba(28,26,23,0.03) !important; }
-
-/* Aurora some no workspace claro (já há gradiente próprio) */
-#admin-backoffice-main::before, #admin-backoffice-main::after { display: none !important; }
+/* Workspace e conteúdo transparentes para o brilho aparecer (como no login) */
+#workspace-admin, #inner-view-admin { background: transparent !important; }
+#workspace-admin > header { background-color: rgba(20,24,33,0.72) !important; }
 
 /* Impressão limpa do PDF de orçamento — mostra só o documento */
 @media print {
