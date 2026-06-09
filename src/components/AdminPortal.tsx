@@ -738,7 +738,7 @@ export default function AdminPortal({
                   <Search className="absolute left-3 top-2.5 w-4 h-4 text-[#7C7873]" />
                   <input
                     type="text"
-                    placeholder="Buscar cliente premium..."
+                    placeholder="Buscar cliente..."
                     value={clientSearch}
                     onChange={(e) => setClientSearch(e.target.value)}
                     className="w-full bg-white border border-[#E9E6E0] pl-9 pr-4 py-2 rounded-lg text-xs font-mono focus:border-[#D4AF37] focus:outline-none"
@@ -1931,8 +1931,8 @@ export default function AdminPortal({
           <div className="bg-[#0f0f0f] rounded-2xl border border-[#c5a059]/30 max-w-lg w-full p-6 md:p-8 space-y-5 shadow-2xl relative">
             <div className="flex justify-between items-center border-b border-white/5 pb-3.5">
               <div>
-                <h3 className="font-serif text-base font-light text-white tracking-wide">Cadastrar Novo Cliente VIP</h3>
-                <span className="text-[9px] uppercase font-mono tracking-wider text-stone-500 block mt-0.5">Mapeamento integrado para o CRM e Faturamento</span>
+                <h3 className="font-serif text-base font-light text-white tracking-wide">Cadastrar Novo Cliente</h3>
+                <span className="text-[9px] uppercase font-mono tracking-wider text-stone-500 block mt-0.5">Cadastro integrado ao CRM e ao faturamento</span>
               </div>
               <button onClick={() => setIsNewClientModalOpen(false)}>
                 <X className="w-5 h-5 text-stone-400 hover:text-white" />
@@ -1961,7 +1961,7 @@ export default function AdminPortal({
                 name: '', document: '', phone: '', email: '', address: '', city: '',
                 type: 'Premium', responsibleStaff: 'Carlos Eduardo', notes: ''
               });
-              triggerToast('Cliente VIP cadastrado com sucesso no CRM. Credenciais ativadas automaticamente!', 'success');
+              triggerToast('Cliente cadastrado com sucesso no CRM.', 'success');
             }} className="space-y-4 text-xs">
               
               <div>
@@ -1987,7 +1987,6 @@ export default function AdminPortal({
                     value={newClient.document} 
                     onChange={e=>setNewClient({...newClient, document: e.target.value})} 
                   />
-                  <span className="text-[9px] text-stone-500 font-mono italic mt-1 block">Será a senha base do portal do cliente</span>
                 </div>
                 <div>
                   <label className="block text-[10px] uppercase font-mono tracking-wider text-stone-400 mb-1">WhatsApp / Telefone</label>
@@ -2041,15 +2040,15 @@ export default function AdminPortal({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] uppercase font-mono tracking-wider text-[#c5a059] mb-1">Nível de Classificação VIP</label>
-                  <select 
-                    className="w-full bg-[#141414] border border-white/10 rounded-lg p-2.5 text-white focus:outline-none focus:border-[#c5a059] font-sans transition-all" 
-                    value={newClient.type} 
+                  <label className="block text-[10px] uppercase font-mono tracking-wider text-[#c5a059] mb-1">Tipo de Cliente</label>
+                  <select
+                    className="w-full bg-[#141414] border border-white/10 rounded-lg p-2.5 text-white focus:outline-none focus:border-[#c5a059] font-sans transition-all"
+                    value={newClient.type}
                     onChange={e=>setNewClient({...newClient, type: e.target.value as any})}
                   >
-                    <option value="Premium">Premium Standard</option>
-                    <option value="VIP">VIP Private Client</option>
-                    <option value="Corporate">Corporate Premium</option>
+                    <option value="Premium">Particular</option>
+                    <option value="Corporate">Empresa / Corporativo</option>
+                    <option value="VIP">Recorrente</option>
                   </select>
                 </div>
                 <div>
@@ -2074,20 +2073,15 @@ export default function AdminPortal({
                 />
               </div>
 
-              {/* Informative credentials feedback box */}
-              <div className="bg-[#c5a059]/5 border border-[#c5a059]/20 rounded-xl p-3 text-[10px] text-[#c5a059] font-mono leading-relaxed">
-                ℹ️ <strong>ACESSO AUTOMÁTICO DO CLIENTE VIP:</strong> O portal é ativado instantaneamente. O cliente entrará no terminal utilizando seu E-mail Comercial e, como senha, os dígitos numéricos limpos do seu CPF/CNPJ (ou a senha padrão <code>vip123</code>).
-              </div>
-
               <div className="flex justify-end space-x-2 pt-2 border-t border-white/5">
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={() => setIsNewClientModalOpen(false)}
                   className="px-4 py-2 text-stone-400 hover:text-white font-mono uppercase tracking-wider text-[10px] cursor-pointer"
                 >
                   Cancelar
                 </button>
-                <LuxuryButton variant="gold">Autorizar e Salvar</LuxuryButton>
+                <LuxuryButton variant="gold">Salvar Cliente</LuxuryButton>
               </div>
             </form>
           </div>
@@ -2550,9 +2544,9 @@ export default function AdminPortal({
                     value={editingClient.type} 
                     onChange={e=>setEditingClient({...editingClient, type: e.target.value as any})}
                   >
-                    <option value="Premium">Premium Standard</option>
-                    <option value="VIP">VIP Private Client</option>
-                    <option value="Corporate">Corporate Premium</option>
+                    <option value="Premium">Particular</option>
+                    <option value="Corporate">Empresa / Corporativo</option>
+                    <option value="VIP">Recorrente</option>
                   </select>
                 </div>
                 <div>
