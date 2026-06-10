@@ -10,6 +10,7 @@ import {
   INITIAL_RECURRENCES, INITIAL_FINANCE, INITIAL_CHAT_THREADS, INITIAL_CHAT_MESSAGES,
   INITIAL_STAFF_USERS
 } from './data/mockData';
+import { loadAll, saveKey } from './data/store';
 import { Card, PremiumBadge, LuxuryLogo } from './components/Aesthetics';
 import AdminPortal from './components/AdminPortal';
 import ClientPortal from './components/ClientPortal';
@@ -109,58 +110,71 @@ export default function App() {
 
   const [activeChatClientId, setActiveChatClientId] = useState<string | null>('cli-1');
 
-  // Save changes to storage when modified
-  useEffect(() => {
-    localStorage.setItem('caro_staff', JSON.stringify(staffUsers));
-  }, [staffUsers]);
+  // Estado de carga do banco (Neon). Enquanto false, mostra splash.
+  const [loaded, setLoaded] = useState(false);
 
+  // 1ª carga: busca tudo do Neon. Se a coleção não existe no banco, semeia
+  // com o que já houver localmente (preserva dados pré-migração). Offline → cache local.
   useEffect(() => {
-    if (loggedStaff) {
-      localStorage.setItem('caro_logged_staff', JSON.stringify(loggedStaff));
-    } else {
-      localStorage.removeItem('caro_logged_staff');
-    }
+    let cancelled = false;
+    const localSeed: Record<string, unknown> = {
+      caro_clients: clients, caro_services: services, caro_quotes: quotes,
+      caro_orders: serviceOrders, caro_recurrences: recurrences, caro_finance: finances,
+      caro_chat_threads: chatThreads, caro_chat_messages: chatMessages, caro_staff: staffUsers,
+    };
+    const setters: Record<string, (v: any) => void> = {
+      caro_clients: setClients, caro_services: setServices, caro_quotes: setQuotes,
+      caro_orders: setServiceOrders, caro_recurrences: setRecurrences, caro_finance: setFinances,
+      caro_chat_threads: setChatThreads, caro_chat_messages: setChatMessages, caro_staff: setStaffUsers,
+    };
+    loadAll()
+      .then(data => {
+        if (cancelled) return;
+        Object.keys(setters).forEach(key => {
+          const serverVal = (data as any)[key];
+          if (serverVal !== undefined && serverVal !== null) {
+            setters[key](serverVal);
+            try { localStorage.setItem(key, JSON.stringify(serverVal)); } catch { /* ignore */ }
+          } else {
+            // coleção ainda não existe no banco → grava o que temos localmente
+            saveKey(key as any, localSeed[key]).catch(() => {});
+          }
+        });
+        // perfil da empresa (mantém localStorage em sincronia p/ getCompany())
+        if ((data as any).caro_company) {
+          try { localStorage.setItem('caro_company', JSON.stringify((data as any).caro_company)); } catch { /* ignore */ }
+        } else {
+          const localCompany = localStorage.getItem('caro_company');
+          if (localCompany) saveKey('caro_company' as any, JSON.parse(localCompany)).catch(() => {});
+        }
+      })
+      .catch(() => { /* offline / banco indisponível: segue com o cache local */ })
+      .finally(() => { if (!cancelled) setLoaded(true); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Sessão de login fica local (por dispositivo)
+  useEffect(() => {
+    if (loggedStaff) localStorage.setItem('caro_logged_staff', JSON.stringify(loggedStaff));
+    else localStorage.removeItem('caro_logged_staff');
   }, [loggedStaff]);
 
   useEffect(() => {
-    if (loggedClient) {
-      localStorage.setItem('caro_logged_client', JSON.stringify(loggedClient));
-    } else {
-      localStorage.removeItem('caro_logged_client');
-    }
+    if (loggedClient) localStorage.setItem('caro_logged_client', JSON.stringify(loggedClient));
+    else localStorage.removeItem('caro_logged_client');
   }, [loggedClient]);
 
-  useEffect(() => {
-    localStorage.setItem('caro_clients', JSON.stringify(clients));
-  }, [clients]);
-
-  useEffect(() => {
-    localStorage.setItem('caro_services', JSON.stringify(services));
-  }, [services]);
-
-  useEffect(() => {
-    localStorage.setItem('caro_quotes', JSON.stringify(quotes));
-  }, [quotes]);
-
-  useEffect(() => {
-    localStorage.setItem('caro_orders', JSON.stringify(serviceOrders));
-  }, [serviceOrders]);
-
-  useEffect(() => {
-    localStorage.setItem('caro_recurrences', JSON.stringify(recurrences));
-  }, [recurrences]);
-
-  useEffect(() => {
-    localStorage.setItem('caro_finance', JSON.stringify(finances));
-  }, [finances]);
-
-  useEffect(() => {
-    localStorage.setItem('caro_chat_threads', JSON.stringify(chatThreads));
-  }, [chatThreads]);
-
-  useEffect(() => {
-    localStorage.setItem('caro_chat_messages', JSON.stringify(chatMessages));
-  }, [chatMessages]);
+  // Coleções compartilhadas: gravam no Neon (só depois da 1ª carga, p/ não sobrescrever)
+  useEffect(() => { if (loaded) saveKey('caro_staff', staffUsers).catch(() => {}); }, [staffUsers, loaded]);
+  useEffect(() => { if (loaded) saveKey('caro_clients', clients).catch(() => {}); }, [clients, loaded]);
+  useEffect(() => { if (loaded) saveKey('caro_services', services).catch(() => {}); }, [services, loaded]);
+  useEffect(() => { if (loaded) saveKey('caro_quotes', quotes).catch(() => {}); }, [quotes, loaded]);
+  useEffect(() => { if (loaded) saveKey('caro_orders', serviceOrders).catch(() => {}); }, [serviceOrders, loaded]);
+  useEffect(() => { if (loaded) saveKey('caro_recurrences', recurrences).catch(() => {}); }, [recurrences, loaded]);
+  useEffect(() => { if (loaded) saveKey('caro_finance', finances).catch(() => {}); }, [finances, loaded]);
+  useEffect(() => { if (loaded) saveKey('caro_chat_threads', chatThreads).catch(() => {}); }, [chatThreads, loaded]);
+  useEffect(() => { if (loaded) saveKey('caro_chat_messages', chatMessages).catch(() => {}); }, [chatMessages, loaded]);
 
   const handleAddStaffUser = (newUser: StaffUser) => {
     setStaffUsers(prev => [...prev, newUser]);
@@ -378,6 +392,19 @@ export default function App() {
       window.location.reload();
     }
   };
+
+  // Splash enquanto carrega os dados do banco (Neon)
+  if (!loaded) {
+    return (
+      <div className="min-h-screen bg-[#141821] flex flex-col items-center justify-center gap-5 text-stone-300">
+        <LuxuryLogo />
+        <div className="flex items-center gap-2 text-[10px] font-mono tracking-widest text-stone-500">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#c5a059] animate-pulse" />
+          SINCRONIZANDO DADOS…
+        </div>
+      </div>
+    );
+  }
 
   // If neither matches: clientes (via QR) entram pelo CPF; equipe entra pelo login normal
   if (!loggedStaff && !loggedClient) {

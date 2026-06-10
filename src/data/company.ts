@@ -45,4 +45,12 @@ export function getCompany(): CompanyProfile {
 
 export function saveCompany(profile: CompanyProfile): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+  // Sincroniza com o banco (Neon) sem bloquear a UI
+  try {
+    fetch('/api/state?key=caro_company', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(profile),
+    }).catch(() => {});
+  } catch { /* ignore */ }
 }
