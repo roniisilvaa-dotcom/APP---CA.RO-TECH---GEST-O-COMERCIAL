@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Client, Service, Quote, ServiceOrder, RecurrenceSetting, ChatMessage, ChatThread, FinanceRecord, StaffUser } from './types';
 import { 
   INITIAL_CLIENTS, INITIAL_SERVICES, INITIAL_QUOTES, INITIAL_SERVICE_ORDERS, 
@@ -112,9 +112,46 @@ export default function App() {
 
   // Estado de carga do banco (Neon). Enquanto false, mostra splash.
   const [loaded, setLoaded] = useState(false);
+  // Última versão sincronizada de cada coleção (evita regravação em eco e clobber)
+  const syncedRef = useRef<Record<string, string>>({});
 
-  // 1ª carga: busca tudo do Neon. Se a coleção não existe no banco, semeia
-  // com o que já houver localmente (preserva dados pré-migração). Offline → cache local.
+  // Aplica dados vindos do servidor ao estado local (só o que mudou)
+  const applyServerData = (data: any) => {
+    const setters: Record<string, (v: any) => void> = {
+      caro_clients: setClients, caro_services: setServices, caro_quotes: setQuotes,
+      caro_orders: setServiceOrders, caro_recurrences: setRecurrences, caro_finance: setFinances,
+      caro_chat_threads: setChatThreads, caro_chat_messages: setChatMessages, caro_staff: setStaffUsers,
+    };
+    Object.keys(setters).forEach(key => {
+      const v = data?.[key];
+      if (v === undefined || v === null) return;
+      const json = JSON.stringify(v);
+      if (syncedRef.current[key] !== json) {
+        syncedRef.current[key] = json;        // marca como sincronizado ANTES do setState (evita eco)
+        setters[key](v);
+        try { localStorage.setItem(key, json); } catch { /* ignore */ }
+      }
+    });
+    if (data?.caro_company) {
+      const cj = JSON.stringify(data.caro_company);
+      if (syncedRef.current['caro_company'] !== cj) {
+        syncedRef.current['caro_company'] = cj;
+        try { localStorage.setItem('caro_company', cj); } catch { /* ignore */ }
+      }
+    }
+  };
+
+  // Grava uma coleção no Neon apenas se ela realmente mudou
+  const persist = (key: any, value: unknown) => {
+    if (!loaded) return;
+    const json = JSON.stringify(value);
+    if (syncedRef.current[key] === json) return; // nada mudou
+    syncedRef.current[key] = json;
+    saveKey(key, value).catch(() => {});
+  };
+
+  // 1ª carga: busca tudo do Neon. Semeia coleções ausentes com o que houver
+  // localmente (preserva dados pré-migração). Offline → segue com cache local.
   useEffect(() => {
     let cancelled = false;
     const localSeed: Record<string, unknown> = {
@@ -122,30 +159,19 @@ export default function App() {
       caro_orders: serviceOrders, caro_recurrences: recurrences, caro_finance: finances,
       caro_chat_threads: chatThreads, caro_chat_messages: chatMessages, caro_staff: staffUsers,
     };
-    const setters: Record<string, (v: any) => void> = {
-      caro_clients: setClients, caro_services: setServices, caro_quotes: setQuotes,
-      caro_orders: setServiceOrders, caro_recurrences: setRecurrences, caro_finance: setFinances,
-      caro_chat_threads: setChatThreads, caro_chat_messages: setChatMessages, caro_staff: setStaffUsers,
-    };
     loadAll()
       .then(data => {
         if (cancelled) return;
-        Object.keys(setters).forEach(key => {
-          const serverVal = (data as any)[key];
-          if (serverVal !== undefined && serverVal !== null) {
-            setters[key](serverVal);
-            try { localStorage.setItem(key, JSON.stringify(serverVal)); } catch { /* ignore */ }
-          } else {
-            // coleção ainda não existe no banco → grava o que temos localmente
+        Object.keys(localSeed).forEach(key => {
+          if ((data as any)[key] === undefined || (data as any)[key] === null) {
+            syncedRef.current[key] = JSON.stringify(localSeed[key]);
             saveKey(key as any, localSeed[key]).catch(() => {});
           }
         });
-        // perfil da empresa (mantém localStorage em sincronia p/ getCompany())
-        if ((data as any).caro_company) {
-          try { localStorage.setItem('caro_company', JSON.stringify((data as any).caro_company)); } catch { /* ignore */ }
-        } else {
-          const localCompany = localStorage.getItem('caro_company');
-          if (localCompany) saveKey('caro_company' as any, JSON.parse(localCompany)).catch(() => {});
+        applyServerData(data);
+        if (!(data as any).caro_company) {
+          const lc = localStorage.getItem('caro_company');
+          if (lc) { syncedRef.current['caro_company'] = lc; saveKey('caro_company' as any, JSON.parse(lc)).catch(() => {}); }
         }
       })
       .catch(() => { /* offline / banco indisponível: segue com o cache local */ })
@@ -153,6 +179,21 @@ export default function App() {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Sincronização viva: recarrega do banco ao focar a aba e a cada 20s
+  useEffect(() => {
+    if (!loaded) return;
+    let busy = false;
+    const refetch = () => {
+      if (busy || document.hidden) return;
+      busy = true;
+      loadAll().then(d => applyServerData(d)).catch(() => {}).finally(() => { busy = false; });
+    };
+    window.addEventListener('focus', refetch);
+    const iv = window.setInterval(refetch, 20000);
+    return () => { window.removeEventListener('focus', refetch); window.clearInterval(iv); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
 
   // Sessão de login fica local (por dispositivo)
   useEffect(() => {
@@ -165,16 +206,16 @@ export default function App() {
     else localStorage.removeItem('caro_logged_client');
   }, [loggedClient]);
 
-  // Coleções compartilhadas: gravam no Neon (só depois da 1ª carga, p/ não sobrescrever)
-  useEffect(() => { if (loaded) saveKey('caro_staff', staffUsers).catch(() => {}); }, [staffUsers, loaded]);
-  useEffect(() => { if (loaded) saveKey('caro_clients', clients).catch(() => {}); }, [clients, loaded]);
-  useEffect(() => { if (loaded) saveKey('caro_services', services).catch(() => {}); }, [services, loaded]);
-  useEffect(() => { if (loaded) saveKey('caro_quotes', quotes).catch(() => {}); }, [quotes, loaded]);
-  useEffect(() => { if (loaded) saveKey('caro_orders', serviceOrders).catch(() => {}); }, [serviceOrders, loaded]);
-  useEffect(() => { if (loaded) saveKey('caro_recurrences', recurrences).catch(() => {}); }, [recurrences, loaded]);
-  useEffect(() => { if (loaded) saveKey('caro_finance', finances).catch(() => {}); }, [finances, loaded]);
-  useEffect(() => { if (loaded) saveKey('caro_chat_threads', chatThreads).catch(() => {}); }, [chatThreads, loaded]);
-  useEffect(() => { if (loaded) saveKey('caro_chat_messages', chatMessages).catch(() => {}); }, [chatMessages, loaded]);
+  // Coleções compartilhadas → Neon (só grava o que mudou, sem eco)
+  useEffect(() => { persist('caro_staff', staffUsers); }, [staffUsers, loaded]);
+  useEffect(() => { persist('caro_clients', clients); }, [clients, loaded]);
+  useEffect(() => { persist('caro_services', services); }, [services, loaded]);
+  useEffect(() => { persist('caro_quotes', quotes); }, [quotes, loaded]);
+  useEffect(() => { persist('caro_orders', serviceOrders); }, [serviceOrders, loaded]);
+  useEffect(() => { persist('caro_recurrences', recurrences); }, [recurrences, loaded]);
+  useEffect(() => { persist('caro_finance', finances); }, [finances, loaded]);
+  useEffect(() => { persist('caro_chat_threads', chatThreads); }, [chatThreads, loaded]);
+  useEffect(() => { persist('caro_chat_messages', chatMessages); }, [chatMessages, loaded]);
 
   const handleAddStaffUser = (newUser: StaffUser) => {
     setStaffUsers(prev => [...prev, newUser]);
