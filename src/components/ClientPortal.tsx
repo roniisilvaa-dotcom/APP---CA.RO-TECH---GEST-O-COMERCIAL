@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 interface ClientPortalProps {
+  loggedClient?: Client | null;
   clients: Client[];
   services: Service[];
   quotes: Quote[];
@@ -28,6 +29,7 @@ interface ClientPortalProps {
 }
 
 export default function ClientPortal({
+  loggedClient,
   clients,
   services,
   quotes,
@@ -42,8 +44,8 @@ export default function ClientPortal({
   onChangeProfile,
   onLogout
 }: ClientPortalProps) {
-  // Pre-log the primary Premium client "Marina Camargo"
-  const currentClient = clients[0] || {
+  // Cliente logado (via CPF); fallback para o primeiro cadastrado
+  const currentClient = loggedClient || clients[0] || {
     id: 'cli-1',
     name: 'Condomínio Quinta da Baroneza (Lote 42)',
     email: 'marina.orleans@baroneza.corp',
@@ -239,7 +241,7 @@ export default function ClientPortal({
             <Check className="w-4 h-4" />
           </div>
           <div className="flex-1">
-            <p className="font-mono text-[9px] uppercase font-bold tracking-wider text-[#c5a059]">PORTAL CLIENTE VIP</p>
+            <p className="font-mono text-[9px] uppercase font-bold tracking-wider text-[#c5a059]">PORTAL DO CLIENTE</p>
             <p className="text-xs text-stone-300 mt-1 leading-relaxed font-sans">{toast.message}</p>
           </div>
           <button 
@@ -257,7 +259,7 @@ export default function ClientPortal({
           <LuxuryLogo className="scale-95" />
           <div className="h-6 w-px bg-white/5" />
           <span className="text-[10px] font-mono tracking-wider text-[#c5a059] uppercase bg-white/5 p-1 border border-white/5 rounded">
-            PORTAL CONCIERGE DO CLIENTE VIP
+            PORTAL DO CLIENTE
           </span>
         </div>
 
@@ -289,7 +291,7 @@ export default function ClientPortal({
         <div className="flex items-center space-x-4">
           <div className="text-right hidden sm:block">
             <p className="text-[10px] font-mono font-bold text-white">{currentClient.name}</p>
-            <p className="text-[10px] text-stone-500 font-mono">Conta Private VIP</p>
+            <p className="text-[10px] text-stone-500 font-mono">Cliente</p>
           </div>
           <button 
             onClick={() => { if (onLogout) onLogout(); else onChangeProfile('admin'); }}
@@ -331,10 +333,10 @@ export default function ClientPortal({
               <div className="absolute top-0 right-0 p-12 opacity-10">
                 <Sparkles className="w-48 h-48" />
               </div>
-              <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4AF37] font-semibold">SEJA BEM-VINDA À RESIDÊNCIA DIGITAL</span>
-              <h2 className="font-serif text-3xl font-light mt-1 mb-3">CA.RO TECH - Concierge Premium</h2>
+              <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4AF37] font-semibold">PORTAL DO CLIENTE</span>
+              <h2 className="font-serif text-3xl font-light mt-1 mb-3">Bem-vindo ao seu portal</h2>
               <p className="text-xs text-[#E1DED9] max-w-xl leading-relaxed">
-                Gerencie com facilidade as manutenções especializadas e os orçamentos de suas residências e estates de alto padrão. Nossos técnicos estão de prontidão para garantir o bom funcionamento de suas instalações.
+                Acompanhe seus serviços e orçamentos, converse com a equipe e faça novas solicitações de atendimento — tudo em um só lugar.
               </p>
               
               <div className="mt-6 flex space-x-4">
@@ -342,7 +344,7 @@ export default function ClientPortal({
                   Solicitar Nova Manutenção
                 </LuxuryButton>
                 <LuxuryButton variant="outline" className="border-[#FAF9F5]/30 text-[#FBFBFA] hover:bg-[#FAF9F5]/10 hover:text-white" onClick={() => setActiveSubTab('chat')}>
-                  Falar com o Concierge
+                  Falar com a equipe
                 </LuxuryButton>
               </div>
             </div>
@@ -607,14 +609,14 @@ export default function ClientPortal({
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 h-[550px] animate-fade" id="client-chat-tab">
             <div className="bg-white border border-stone-200 rounded-xl p-5 space-y-4 flex flex-col justify-between select-none">
               <div className="space-y-3 text-xs">
-                <span className="text-[10px] font-mono text-[#c5a059] uppercase font-bold tracking-wider">CA.RO TECH Exclusive Concierge</span>
+                <span className="text-[10px] font-mono text-[#c5a059] uppercase font-bold tracking-wider">Atendimento CA.RO TECH</span>
                 <h3 className="font-serif text-base font-semibold text-[#121212]">Atendimento Dedicado</h3>
                 <p className="text-gray-600 leading-relaxed">
                   Converse diretamente com o gerente executivo **Carlos Eduardo** e solicite propostas sob medida ou alteração sutil das datas.
                 </p>
               </div>
               <div className="p-3 bg-amber-50 text-[10px] font-mono border-l-2 border-[#D4AF37] text-amber-900">
-                ⭐ CANAL DIRETO VIP EXPEDITO SINCRONIZADO COM O ESCRITÓRIO CENTRAL.
+                ⭐ Canal direto com a equipe de atendimento.
               </div>
             </div>
 
@@ -627,7 +629,7 @@ export default function ClientPortal({
                     CE
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-[#121212]">Carlos Eduardo (Gerente Concierge)</h4>
+                    <h4 className="text-xs font-bold text-[#121212]">Equipe de Atendimento</h4>
                     <p className="text-[10px] text-green-700 font-mono">● Online • Sincronizado</p>
                   </div>
                 </div>
@@ -663,7 +665,7 @@ export default function ClientPortal({
               <div className="p-4 border-t border-stone-100 bg-white flex space-x-3">
                 <input
                   type="text"
-                  placeholder="Escreva sua mensagem aqui para o Concierge..."
+                  placeholder="Escreva sua mensagem para a equipe..."
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSendChatMessage()}

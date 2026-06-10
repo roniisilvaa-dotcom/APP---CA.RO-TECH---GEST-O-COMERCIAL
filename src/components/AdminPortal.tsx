@@ -3,10 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Client, Service, Quote, ServiceOrder, RecurrenceSetting, ChatMessage, ChatThread, FinanceRecord, StaffUser, ServiceOrderChecklistItem } from '../types';
 import { Card, LuxuryButton, PremiumBadge, LUXURY_THEME } from './Aesthetics';
 import { getCompany, saveCompany, CompanyProfile } from '../data/company';
+import QRCode from 'qrcode';
+import { QrCode } from 'lucide-react';
 import { 
   Users, Briefcase, FileText, ClipboardList, Calendar, MessageSquare, DollarSign, BarChart3, 
   Plus, Search, HelpCircle, Check, ArrowRight, Download, Eye, Send, CheckCircle2, AlertTriangle, 
@@ -94,6 +96,31 @@ export default function AdminPortal({
     saveCompany(company);
     document.title = `${company.name} | GESTÃO`;
     triggerToast('Dados da empresa salvos! Já aparecem nos orçamentos.', 'success');
+  };
+
+  // QR code de acesso do cliente (login por CPF)
+  const clientAccessUrl = (typeof window !== 'undefined' ? window.location.origin : 'https://gestao.carostudio.com.br') + '/?app=cliente';
+  const [clientQr, setClientQr] = useState<string>('');
+  useEffect(() => {
+    QRCode.toDataURL(clientAccessUrl, { width: 480, margin: 1, color: { dark: '#141821', light: '#ffffff' } })
+      .then(setClientQr)
+      .catch(() => setClientQr(''));
+  }, [clientAccessUrl]);
+  const copyClientLink = () => {
+    navigator.clipboard?.writeText(clientAccessUrl);
+    triggerToast('Link do cliente copiado!', 'success');
+  };
+  const printClientQr = () => {
+    const w = window.open('', '_blank');
+    if (!w) return;
+    w.document.write(`<html><head><title>Acesso do Cliente</title></head><body style="font-family:sans-serif;text-align:center;padding:40px;">
+      <h2>${company.name || 'CA.RO TECH'}</h2>
+      <p style="color:#555;">Aponte a câmera do celular para acessar seu portal</p>
+      <img src="${clientQr}" style="width:300px;height:300px;" />
+      <p style="font-size:12px;color:#888;">${clientAccessUrl}</p>
+    </body></html>`);
+    w.document.close();
+    w.print();
   };
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -1808,6 +1835,43 @@ export default function AdminPortal({
                 <LuxuryButton variant="gold" onClick={handleSaveCompany}>
                   <Save className="w-4 h-4 inline mr-1.5" /> Salvar Configurações
                 </LuxuryButton>
+              </div>
+
+              {/* ───────── ACESSO DO CLIENTE (QR + CPF) ───────── */}
+              <div className="bg-[#121212] border border-white/5 rounded-xl p-5 mt-2">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="p-2.5 rounded-xl bg-[#c5a059]/10 border border-[#c5a059]/30">
+                    <QrCode className="w-5 h-5 text-[#c5a059]" />
+                  </div>
+                  <div>
+                    <h3 className="font-serif text-lg text-white">Acesso do Cliente (QR Code)</h3>
+                    <p className="text-xs text-stone-400 mt-0.5">O cliente escaneia o QR, digita o CPF cadastrado e entra direto no portal dele para acompanhar serviços e fazer solicitações.</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col md:flex-row items-center gap-6">
+                  <div className="bg-white p-3 rounded-xl shrink-0">
+                    {clientQr
+                      ? <img src={clientQr} alt="QR de acesso do cliente" className="w-44 h-44" />
+                      : <div className="w-44 h-44 flex items-center justify-center text-stone-400 text-xs">Gerando…</div>}
+                  </div>
+                  <div className="flex-1 space-y-3 w-full">
+                    <div>
+                      <label className="block text-[10px] uppercase font-mono tracking-wider text-stone-400 mb-1">Link de acesso do cliente</label>
+                      <div className="flex items-center gap-2">
+                        <input readOnly value={clientAccessUrl} className="flex-1 bg-[#1a1a1a] border border-white/10 rounded-lg text-xs py-2.5 px-3 text-stone-200 font-mono" />
+                        <button onClick={copyClientLink} className="text-[11px] font-mono px-3 py-2.5 rounded-lg bg-[#1e1e1e] border border-white/10 text-white hover:bg-[#2a2a2a] transition cursor-pointer whitespace-nowrap">Copiar</button>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button onClick={printClientQr} className="text-[11px] font-mono px-3 py-2 rounded-lg bg-[#c5a059] text-black font-bold hover:bg-[#d4b06a] transition cursor-pointer">Imprimir QR</button>
+                      <a href={clientQr || '#'} download="qr-acesso-cliente.png" className="text-[11px] font-mono px-3 py-2 rounded-lg bg-[#1e1e1e] border border-white/10 text-white hover:bg-[#2a2a2a] transition cursor-pointer">Baixar PNG</a>
+                    </div>
+                    <p className="text-[11px] text-stone-500 leading-relaxed">
+                      Cole esse QR no balcão, no orçamento ou no WhatsApp. Cadastre o cliente em <strong className="text-[#c5a059] cursor-pointer" onClick={() => { setActiveTab('crm'); }}>Clientes</strong> com o CPF — é por ele que o cliente acessa.
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           )}

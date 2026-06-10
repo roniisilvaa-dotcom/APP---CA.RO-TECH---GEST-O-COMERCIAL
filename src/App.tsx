@@ -15,11 +15,18 @@ import AdminPortal from './components/AdminPortal';
 import ClientPortal from './components/ClientPortal';
 import BlueprintPortal from './components/BlueprintPortal';
 import LoginPortal from './components/LoginPortal';
+import ClientLogin from './components/ClientLogin';
 import DevPortal from './components/DevPortal';
 import { Sliders, CheckCircle, Flame, Sparkles } from 'lucide-react';
 
 // Seed guard: ao subir uma nova "fábrica" (app zerado), limpa dados operacionais
 // antigos que possam estar no navegador, garantindo que todos vejam o estado limpo.
+// Acesso do cliente via QR code: URL com ?app=cliente abre o login por CPF
+const CLIENT_ACCESS_MODE =
+  typeof window !== 'undefined' &&
+  (new URLSearchParams(window.location.search).get('app') === 'cliente' ||
+    window.location.hash.replace('#', '') === 'cliente');
+
 const SEED_VERSION = '2026-06-08-zero';
 if (typeof window !== 'undefined' && localStorage.getItem('caro_seed_version') !== SEED_VERSION) {
   [
@@ -372,8 +379,19 @@ export default function App() {
     }
   };
 
-  // If neither matches, show the gorgeous and complete Unified Catalog & Secure Login
+  // If neither matches: clientes (via QR) entram pelo CPF; equipe entra pelo login normal
   if (!loggedStaff && !loggedClient) {
+    if (CLIENT_ACCESS_MODE) {
+      return (
+        <ClientLogin
+          clients={clients}
+          onLoginClient={(cl) => {
+            setLoggedClient(cl);
+            setProfile('client');
+          }}
+        />
+      );
+    }
     return (
       <LoginPortal
         services={services}
@@ -437,6 +455,7 @@ export default function App() {
 
         {profile === 'client' && (
           <ClientPortal
+            loggedClient={loggedClient}
             clients={clients}
             services={services}
             quotes={quotes}
