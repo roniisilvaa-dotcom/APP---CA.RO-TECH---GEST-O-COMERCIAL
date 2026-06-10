@@ -117,6 +117,7 @@ export default function DevPortal({ loggedStaff, datasets, onChangeProfile, onLo
   const updateStaff = (next: StaffUser[]) => setStaff?.(next);
 
   const addStaff = () => {
+    if (staff.length >= 4) { alert('Limite de 4 usuários atingido no plano.'); return; }
     const newUser: StaffUser = {
       id: 'st-' + Math.random().toString(36).slice(2, 8),
       name: 'Novo Usuário',

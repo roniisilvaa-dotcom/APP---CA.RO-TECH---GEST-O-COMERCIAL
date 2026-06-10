@@ -17,6 +17,7 @@ import ClientPortal from './components/ClientPortal';
 import BlueprintPortal from './components/BlueprintPortal';
 import LoginPortal from './components/LoginPortal';
 import ClientLogin from './components/ClientLogin';
+import Pricing from './components/Pricing';
 import DevPortal from './components/DevPortal';
 import { Sliders, CheckCircle, Flame, Sparkles } from 'lucide-react';
 
@@ -27,6 +28,13 @@ const CLIENT_ACCESS_MODE =
   typeof window !== 'undefined' &&
   (new URLSearchParams(window.location.search).get('app') === 'cliente' ||
     window.location.hash.replace('#', '') === 'cliente');
+
+// Página pública de planos: ?planos ou #planos
+const PRICING_MODE =
+  typeof window !== 'undefined' &&
+  (new URLSearchParams(window.location.search).get('planos') !== null ||
+    new URLSearchParams(window.location.search).get('app') === 'planos' ||
+    window.location.hash.replace('#', '') === 'planos');
 
 const SEED_VERSION = '2026-06-08-zero';
 if (typeof window !== 'undefined' && localStorage.getItem('caro_seed_version') !== SEED_VERSION) {
@@ -217,8 +225,9 @@ export default function App() {
   useEffect(() => { persist('caro_chat_threads', chatThreads); }, [chatThreads, loaded]);
   useEffect(() => { persist('caro_chat_messages', chatMessages); }, [chatMessages, loaded]);
 
+  const MAX_USERS = 4;
   const handleAddStaffUser = (newUser: StaffUser) => {
-    setStaffUsers(prev => [...prev, newUser]);
+    setStaffUsers(prev => (prev.length >= MAX_USERS ? prev : [...prev, newUser]));
   };
 
   const handleUpdateStaffUser = (updatedUser: StaffUser) => {
@@ -278,7 +287,7 @@ export default function App() {
           lastTimestamp: new Date().toISOString(),
           unreadCount: 1,
           status: 'Aguardando cliente',
-          assignedStaff: 'Carlos Eduardo'
+          assignedStaff: 'Atendimento'
         }];
       }
     });
@@ -287,7 +296,7 @@ export default function App() {
       id: `sys-quote-${Date.now()}`,
       clientId: q.clientId,
       sender: 'staff',
-      senderName: 'Vendas Maison',
+      senderName: 'Atendimento',
       message: currentMsg,
       timestamp: new Date().toISOString()
     }]);
@@ -339,7 +348,7 @@ export default function App() {
               id: `sys-completed-${Date.now()}`,
               clientId: os.clientId,
               sender: 'staff',
-              senderName: 'Atendimento Maison',
+              senderName: 'Atendimento',
               message: `Ficamos extremamente honrados em servir! Comunicamos que o chamado técnico ${os.id} de "${os.serviceName}" foi finalizado com perfeição por nossa equipe de campo. Já programamos seu próximo lembrete de assepsia preventiva para ${nextRecurrenceDate}.`,
               timestamp: new Date().toISOString()
             };
@@ -433,6 +442,11 @@ export default function App() {
       window.location.reload();
     }
   };
+
+  // Página pública de planos (não precisa de login nem do banco)
+  if (PRICING_MODE) {
+    return <Pricing />;
+  }
 
   // Splash enquanto carrega os dados do banco (Neon)
   if (!loaded) {

@@ -137,6 +137,10 @@ export default function LoginPortal({
                 <span>Dev controla o app</span>
               </div>
             </div>
+
+            <a href="/?planos" className="mt-4 block text-center text-[10px] font-mono uppercase tracking-wider text-[#c5a059] hover:underline cursor-pointer">
+              Conheça os planos & assinatura →
+            </a>
           </Card>
         </section>
       </main>
@@ -147,8 +151,8 @@ export default function LoginPortal({
           <span>© 2026 CA.RO TECH · GESTÃO EMPRESARIAL. TODOS OS DIREITOS RESERVADOS.</span>
         </div>
         <div className="flex space-x-4">
-          <span className="text-[#c5a059]">TERMINAL ATIVO: OK</span>
-          <span>SEC: SHA-256</span>
+          <span className="text-[#c5a059]">CANAL SEGURO</span>
+          <span></span>
         </div>
       </footer>
     </div>

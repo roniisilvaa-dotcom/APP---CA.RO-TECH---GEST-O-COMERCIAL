@@ -80,7 +80,7 @@ export default function AdminPortal({
   onUpdateStaffUser,
   onLogout
 }: AdminPortalProps) {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'crm' | 'services' | 'quotes' | 'orders' | 'calendar' | 'finance' | 'reports' | 'permissions' | 'settings'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'crm' | 'messages' | 'services' | 'quotes' | 'orders' | 'calendar' | 'finance' | 'reports' | 'permissions' | 'settings'>('dashboard');
 
   // Configurações da empresa (logo, foto, CNPJ, etc.)
   const [company, setCompany] = useState<CompanyProfile>(() => getCompany());
@@ -159,7 +159,7 @@ export default function AdminPortal({
   // Form states
   const [newClient, setNewClient] = useState({
     name: '', document: '', phone: '', email: '', address: '', city: '',
-    type: 'Premium' as Client['type'], responsibleStaff: 'Carlos Eduardo', notes: ''
+    type: 'Premium' as Client['type'], responsibleStaff: '', notes: ''
   });
   
   const [newService, setNewService] = useState({
@@ -257,7 +257,7 @@ export default function AdminPortal({
         clientAddress: clients.find(c => c.id === quote.clientId)?.address || 'Não cadastrado',
         serviceId: item.serviceId,
         serviceName: item.name,
-        responsibleStaff: 'Carlos Eduardo',
+        responsibleStaff: '',
         teamName: matchSrv?.responsibleTeam || 'Equipe Especialista',
         dateScheduled: '2026-06-09',
         timeRange: '13:00 às 17:00',
@@ -447,6 +447,7 @@ export default function AdminPortal({
           {[
             { id: 'dashboard', label: 'Dashboard Executivo', icon: BarChart3, permissionKey: 'dashboard' },
             { id: 'crm', label: 'Clientes / CRM', icon: Users, permissionKey: 'crm' },
+            { id: 'messages', label: 'Mensagens', icon: MessageSquare, permissionKey: 'crm' },
             { id: 'services', label: 'Serviços & Checklists', icon: Briefcase, permissionKey: 'services' },
             { id: 'quotes', label: 'Orçamentos / Propostas', icon: FileText, permissionKey: 'quotes' },
             { id: 'orders', label: 'Ordens de Serviço', icon: ClipboardList, permissionKey: 'orders' },
@@ -526,6 +527,7 @@ export default function AdminPortal({
             <h1 className="font-serif font-light text-base md:text-lg tracking-wide text-white">
               {activeTab === 'dashboard' && 'Visão Geral'}
               {activeTab === 'crm' && 'Clientes'}
+              {activeTab === 'messages' && 'Mensagens & Solicitações'}
               {activeTab === 'services' && 'Catálogo de Serviços'}
               {activeTab === 'quotes' && 'Orçamentos'}
               {activeTab === 'orders' && 'Ordens de Serviço'}
@@ -631,7 +633,7 @@ export default function AdminPortal({
                   <div className="flex items-center justify-between">
                     <h3 className="font-serif font-light text-white tracking-wide text-base flex items-center">
                       <span className="w-1.5 h-1.5 bg-[#c5a059] rounded-full mr-2 animate-pulse" />
-                      Próximos Atendimentos Operacionais (Escala Ativa)
+                      Próximos Atendimentos
                     </h3>
                     <button onClick={() => setActiveTab('calendar')} className="text-[10px] font-mono text-[#c5a059] hover:underline uppercase tracking-wider">
                       Ver Agenda Completa →
@@ -721,7 +723,7 @@ export default function AdminPortal({
 
                     <p className="text-[10px] text-emerald-400 text-center font-mono py-1 border-t border-white/5 flex items-center justify-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      WEBSOCKET SECURE CORE OPERANTE
+                      Mensagens em tempo real
                     </p>
                   </div>
 
@@ -947,7 +949,7 @@ export default function AdminPortal({
                                     id: `staff-msg-${Date.now()}`,
                                     clientId: client.id,
                                     sender: 'staff',
-                                    senderName: loggedStaff.name || 'Diretoria Maison',
+                                    senderName: loggedStaff.name || 'Atendimento',
                                     message: text,
                                     timestamp: new Date().toISOString()
                                   });
@@ -965,7 +967,7 @@ export default function AdminPortal({
                                   id: `staff-msg-${Date.now()}`,
                                   clientId: client.id,
                                   sender: 'staff',
-                                  senderName: loggedStaff.name || 'Diretoria Maison',
+                                  senderName: loggedStaff.name || 'Atendimento',
                                   message: crmDirectChatMessage.trim(),
                                   timestamp: new Date().toISOString()
                                 });
@@ -1739,6 +1741,112 @@ export default function AdminPortal({
             </div>
           )}
 
+          {/* ───────────── MENSAGENS & SOLICITAÇÕES ───────────── */}
+          {activeTab === 'messages' && (() => {
+            const convMap = new Map<string, { clientId: string; last: ChatMessage; clientName: string; clientNew: boolean }>();
+            chatMessages.forEach(m => {
+              const cli = clients.find(c => c.id === m.clientId);
+              const prev = convMap.get(m.clientId);
+              convMap.set(m.clientId, {
+                clientId: m.clientId,
+                last: m,
+                clientName: cli?.name || m.senderName || 'Cliente',
+                clientNew: m.sender === 'client',
+              });
+              if (prev && prev.last.timestamp > m.timestamp) convMap.set(m.clientId, prev);
+            });
+            const conversations = Array.from(convMap.values()).sort((a, b) => (a.last.timestamp < b.last.timestamp ? 1 : -1));
+            const selected = activeChatClientId;
+            const selMsgs = chatMessages.filter(m => m.clientId === selected);
+            const selName = conversations.find(c => c.clientId === selected)?.clientName || 'Cliente';
+            const sendReply = () => {
+              if (!crmDirectChatMessage.trim() || !selected) return;
+              onAddChatMessage({
+                id: `staff-msg-${Date.now()}`,
+                clientId: selected,
+                sender: 'staff',
+                senderName: loggedStaff.name || 'Atendimento',
+                message: crmDirectChatMessage.trim(),
+                timestamp: new Date().toISOString(),
+              });
+              setCrmDirectChatMessage('');
+              triggerToast('Resposta enviada ao cliente!', 'success');
+            };
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5" style={{ minHeight: '70vh' }}>
+                {/* Lista de conversas */}
+                <div className="lg:col-span-4 space-y-2">
+                  <p className="text-[10px] uppercase font-mono tracking-wider text-stone-400 mb-2">Conversas ({conversations.length})</p>
+                  {conversations.length === 0 ? (
+                    <div className="bg-[#121212] border border-white/5 rounded-xl p-6 text-center">
+                      <MessageSquare className="w-7 h-7 text-stone-600 mx-auto mb-2" />
+                      <p className="text-xs text-stone-500">Nenhuma mensagem ainda. Quando um cliente fizer uma solicitação pelo app, ela aparece aqui.</p>
+                    </div>
+                  ) : conversations.map(c => (
+                    <button
+                      key={c.clientId}
+                      onClick={() => setActiveChatClientId(c.clientId)}
+                      className={`w-full text-left p-3 rounded-xl border transition cursor-pointer ${selected === c.clientId ? 'bg-[#c5a059]/10 border-[#c5a059]/40' : 'bg-[#121212] border-white/5 hover:border-white/15'}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-white truncate">{c.clientName}</span>
+                        {c.clientNew && <span className="text-[8px] font-mono uppercase bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded-full shrink-0">novo</span>}
+                      </div>
+                      <p className="text-[11px] text-stone-400 truncate mt-0.5">{c.last.message}</p>
+                      <p className="text-[9px] font-mono text-stone-600 mt-1">{new Date(c.last.timestamp).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</p>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Conversa selecionada */}
+                <div className="lg:col-span-8">
+                  {!selected ? (
+                    <div className="h-full min-h-[300px] bg-[#121212] border border-white/5 rounded-xl flex flex-col items-center justify-center text-center p-8">
+                      <MessageSquare className="w-9 h-9 text-stone-600 mb-3" />
+                      <p className="text-sm text-stone-400">Selecione uma conversa para ler as mensagens e responder.</p>
+                    </div>
+                  ) : (
+                    <div className="bg-[#121212] border border-[#c5a059]/20 rounded-xl flex flex-col h-full">
+                      <div className="flex items-center justify-between border-b border-white/5 p-4">
+                        <div className="flex items-center gap-2">
+                          <MessageSquare className="w-4 h-4 text-[#c5a059]" />
+                          <h4 className="text-sm font-semibold text-white">{selName}</h4>
+                        </div>
+                        <button onClick={() => setActiveTab('crm')} className="text-[10px] font-mono text-[#c5a059] hover:underline cursor-pointer">Ver ficha →</button>
+                      </div>
+                      <div className="flex-1 space-y-3 overflow-y-auto p-4 bg-black/30 font-sans text-xs" style={{ maxHeight: '52vh' }}>
+                        {selMsgs.length === 0 ? (
+                          <p className="text-stone-500 text-center py-6">Sem mensagens nesta conversa.</p>
+                        ) : selMsgs.map(msg => (
+                          <div key={msg.id} className={`p-3 rounded-lg max-w-[85%] ${msg.sender === 'client' ? 'bg-[#1e1e1e] border border-white/5 mr-auto' : 'bg-[#c5a059]/10 border border-[#c5a059]/20 ml-auto'}`}>
+                            <div className="flex items-center justify-between mb-1 text-[9px] opacity-75">
+                              <span className={msg.sender === 'client' ? 'text-sky-300' : 'text-[#c5a059]'}>{msg.senderName}</span>
+                              <span className="text-stone-400">{new Date(msg.timestamp).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+                            </div>
+                            <p className="text-white break-words leading-relaxed">{msg.message}</p>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex gap-2 p-4 border-t border-white/5">
+                        <input
+                          type="text"
+                          value={crmDirectChatMessage}
+                          onChange={e => setCrmDirectChatMessage(e.target.value)}
+                          onKeyDown={e => { if (e.key === 'Enter') sendReply(); }}
+                          placeholder="Responder ao cliente…"
+                          className="flex-1 bg-black text-sm text-white border border-white/10 px-3 py-2.5 rounded-lg focus:outline-none focus:border-[#c5a059]"
+                        />
+                        <button onClick={sendReply} className="bg-[#c5a059] text-black font-semibold text-xs px-4 rounded-lg flex items-center gap-1.5 hover:bg-[#b08e4d] transition cursor-pointer">
+                          <Send className="w-3.5 h-3.5" /> Enviar
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
           {/* ───────────── CONFIGURAÇÕES DA EMPRESA ───────────── */}
           {activeTab === 'settings' && (
             <div className="max-w-3xl mx-auto space-y-6">
@@ -1897,6 +2005,10 @@ export default function AdminPortal({
                 triggerToast('Por favor, preencha todos os campos obrigatórios.', 'error');
                 return;
               }
+              if (staffUsers.length >= 4) {
+                triggerToast('Limite de 4 usuários atingido no seu plano. Remova um usuário para adicionar outro.', 'error');
+                return;
+              }
               const newSt: StaffUser = {
                 id: `st-${staffUsers.length + 1}`,
                 name: newStaffName,
@@ -2025,7 +2137,7 @@ export default function AdminPortal({
               setIsNewClientModalOpen(false);
               setNewClient({
                 name: '', document: '', phone: '', email: '', address: '', city: '',
-                type: 'Premium', responsibleStaff: 'Carlos Eduardo', notes: ''
+                type: 'Premium', responsibleStaff: '', notes: ''
               });
               triggerToast('Cliente cadastrado com sucesso no CRM.', 'success');
             }} className="space-y-4 text-xs">
@@ -2035,7 +2147,7 @@ export default function AdminPortal({
                 <input 
                   required 
                   type="text" 
-                  placeholder="Ex: Condomínio Residencial Baroneza Lote 12"
+                  placeholder="Ex: Nome do cliente ou empresa"
                   className="w-full bg-[#141414] border border-white/10 rounded-lg p-2.5 text-white focus:outline-none focus:border-[#c5a059] font-sans transition-all" 
                   value={newClient.name} 
                   onChange={e=>setNewClient({...newClient, name: e.target.value})} 
@@ -2072,7 +2184,7 @@ export default function AdminPortal({
                   <label className="block text-[10px] uppercase font-mono tracking-wider text-stone-400 mb-1">E-mail Comercial de Faturamento</label>
                   <input 
                     required 
-                    placeholder="Ex: marina@baroneza.corp"
+                    placeholder="Ex: cliente@email.com"
                     type="email" 
                     className="w-full bg-[#141414] border border-white/10 rounded-lg p-2.5 text-white focus:outline-none focus:border-[#c5a059] font-sans transition-all" 
                     value={newClient.email} 
@@ -3020,7 +3132,7 @@ export default function AdminPortal({
                 clientAddress: selectedCli.address,
                 serviceId: selectedSrv.id,
                 serviceName: selectedSrv.name,
-                responsibleStaff: loggedStaff.name || 'Diretoria Maison',
+                responsibleStaff: loggedStaff.name || 'Atendimento',
                 teamName: 'Equipe Especialista',
                 dateScheduled: selectedCalendarDate,
                 timeRange: newOSCalendar.timeRange,

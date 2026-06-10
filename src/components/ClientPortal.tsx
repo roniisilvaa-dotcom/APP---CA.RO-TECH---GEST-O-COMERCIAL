@@ -47,12 +47,12 @@ export default function ClientPortal({
 }: ClientPortalProps) {
   // Cliente logado (via CPF); fallback para o primeiro cadastrado
   const currentClient = loggedClient || clients[0] || {
-    id: 'cli-1',
-    name: 'Condomínio Quinta da Baroneza (Lote 42)',
-    email: 'marina.orleans@baroneza.corp',
-    address: 'Rod. Alkindar Monteiro Junqueira, Km 33.5',
-    city: 'Bragança Paulista - SP',
-    type: 'VIP'
+    id: '',
+    name: 'Cliente',
+    email: '',
+    address: '',
+    city: '',
+    type: 'Premium' as Client['type']
   };
 
   // Perfil da empresa (nome do responsável p/ botões, WhatsApp, PIX)
@@ -107,7 +107,7 @@ export default function ClientPortal({
         clientAddress: currentClient.address,
         serviceId: item.serviceId,
         serviceName: item.name,
-        responsibleStaff: 'Carlos Eduardo',
+        responsibleStaff: 'Atendimento',
         teamName: matchSrv?.responsibleTeam || 'Equipe Alpha Solar (NR-10/NR-35)',
         dateScheduled: '2026-06-09',
         timeRange: '08:00 às 12:00',
@@ -212,27 +212,27 @@ export default function ClientPortal({
       id: `chat-msg-cli-${Date.now()}`,
       clientId: currentClient.id,
       sender: 'client',
-      senderName: 'Marina Camargo',
+      senderName: currentClient.name,
       message: chatInput,
       timestamp: new Date().toISOString()
     };
     onAddChatMessage(userMsg);
     setChatInput('');
 
-    // Trigger funny, elegant luxurious answering simulation
+    // Resposta automática de cortesia
     setTimeout(() => {
-      let automatedPrompt = "Compreendemos perfeitamente seu ponto, Marina. Nosso técnico supervisor na Baroneza já foi avisado e estamos garantindo o cumprimento exato do seu cronograma de agendamentos. Agradecemos a confiança.";
+      let automatedPrompt = "Recebemos sua mensagem! Nossa equipe vai responder em breve por aqui. Obrigado pelo contato.";
       if (chatInput.toLowerCase().includes('solicitar') || chatInput.toLowerCase().includes('ajuda')) {
-        automatedPrompt = "Ficarei feliz em ajudar. Você pode ir na aba 'Solicitar Serviço' no topo para registrar o chamado, ou me passar os detalhes por aqui para que eu agende sua visita!";
-      } else if (chatInput.toLowerCase().includes('pagar') || chatInput.toLowerCase().includes('faturamento') || chatInput.toLowerCase().includes('financeiro')) {
-        automatedPrompt = "Sem problemas! Sua fatura está disponível na aba 'Invoices'. Você pode pagar de forma rápida copiando o código de PIX de alta procedência bancária.";
+        automatedPrompt = "Ficarei feliz em ajudar. Você pode ir na aba 'Pedir' no topo para registrar a solicitação, ou me passar os detalhes por aqui.";
+      } else if (chatInput.toLowerCase().includes('pagar') || chatInput.toLowerCase().includes('fatura') || chatInput.toLowerCase().includes('financeiro')) {
+        automatedPrompt = "Sua fatura está na aba 'Pagar'. É só copiar a chave PIX para pagar de forma rápida.";
       }
 
       const botMsg: ChatMessage = {
         id: `chat-msg-bot-${Date.now()}`,
         clientId: currentClient.id,
         sender: 'staff',
-        senderName: 'Carlos Eduardo',
+        senderName: contactLabel,
         message: automatedPrompt,
         timestamp: new Date().toISOString()
       };
@@ -488,16 +488,14 @@ export default function ClientPortal({
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Foto de Inspeção / Referência do Problema</label>
-                    <select 
+                    <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Link de foto (opcional)</label>
+                    <input
+                      type="url"
                       className="w-full bg-stone-50 border border-stone-300 rounded-lg p-2.5"
+                      placeholder="Cole o link de uma foto, se tiver"
                       value={pastedImageUrl}
                       onChange={e=>setPastedImageUrl(e.target.value)}
-                    >
-                      <option value="">Nenhuma imagem cadastrada</option>
-                      <option value="https://images.unsplash.com/photo-1508514177221-188b1cf16e9d?w=400&auto=format&fit=crop&q=60">Simular foto do painel solar no telhado</option>
-                      <option value="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=400&auto=format&fit=crop&q=60">Simular foto de mansão para manutenção</option>
-                    </select>
+                    />
                   </div>
                 </div>
 
@@ -629,7 +627,7 @@ export default function ClientPortal({
                 <span className="text-[10px] font-mono text-[#c5a059] uppercase font-bold tracking-wider">Atendimento CA.RO TECH</span>
                 <h3 className="font-serif text-base font-semibold text-[#121212]">Atendimento Dedicado</h3>
                 <p className="text-gray-600 leading-relaxed">
-                  Converse diretamente com o gerente executivo **Carlos Eduardo** e solicite propostas sob medida ou alteração sutil das datas.
+                  Converse diretamente com nossa equipe e solicite propostas ou ajuste de datas.
                 </p>
               </div>
               <div className="p-3 bg-amber-50 text-[10px] font-mono border-l-2 border-[#D4AF37] text-amber-900">
