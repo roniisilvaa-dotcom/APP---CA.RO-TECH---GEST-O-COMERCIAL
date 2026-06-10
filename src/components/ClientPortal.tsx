@@ -6,6 +6,7 @@
 import React, { useState, useEffect } from 'react';
 import { Client, Service, Quote, ServiceOrder, ChatMessage, FinanceRecord } from '../types';
 import { Card, LuxuryButton, PremiumBadge, LuxuryLogo } from './Aesthetics';
+import { getCompany } from '../data/company';
 import { 
   Home, Send, MessageSquare, ClipboardList, CreditCard, User, LogOut, CheckCircle2, 
   MapPin, Clock, Calendar, Sparkles, Upload, FileText, ChevronRight, Check, CheckSquare, Plus, AlertCircle, X
@@ -54,6 +55,14 @@ export default function ClientPortal({
     type: 'VIP'
   };
 
+  // Perfil da empresa (nome do responsável p/ botões, WhatsApp, PIX)
+  const company = getCompany();
+  const contactLabel = company.contactName?.trim() || company.name || 'a equipe';
+  const whatsappDigits = (company.phone || '').replace(/\D/g, '');
+  const whatsappUrl = whatsappDigits
+    ? `https://wa.me/${whatsappDigits.length <= 11 ? '55' + whatsappDigits : whatsappDigits}`
+    : '';
+
   const [activeSubTab, setActiveSubTab] = useState<'inicio' | 'solicitar' | 'propostas' | 'chat' | 'pagamentos'>('inicio');
   const [selectedClientDate, setSelectedClientDate] = useState('2026-06-09');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
@@ -64,7 +73,7 @@ export default function ClientPortal({
   };
 
   // Request new service form
-  const [selectedServiceId, setSelectedServiceId] = useState('');
+  const [requestedService, setRequestedService] = useState('');
   const [extraDescription, setExtraDescription] = useState('');
   const [preferredDate, setPreferredDate] = useState('2026-06-15');
   const [pastedImageUrl, setPastedImageUrl] = useState('');
@@ -150,12 +159,12 @@ export default function ClientPortal({
   // Submit custom service request
   const handleSubmitServiceRequest = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedServiceId) {
-      triggerToast('Por favor, selecione uma categoria de serviço técnico.', 'error');
+    if (!requestedService.trim()) {
+      triggerToast('Descreva qual serviço você precisa.', 'error');
       return;
     }
 
-    const srv = services.find(s => s.id === selectedServiceId)!;
+    const firstName = (currentClient.name || 'Cliente').split(' ')[0];
 
     // Send a message on the chat to represent input
     const clientMessage: ChatMessage = {
@@ -163,7 +172,7 @@ export default function ClientPortal({
       clientId: currentClient.id,
       sender: 'client',
       senderName: currentClient.name,
-      message: `🛠️ [NOVA SOLICITAÇÃO REGISTRADA]: Quero solicitar "${srv.name}" para o dia ${preferredDate}. Descrição do problema: ${extraDescription}`,
+      message: `🛠️ [NOVA SOLICITAÇÃO]: Quero solicitar "${requestedService.trim()}"${preferredDate ? ` para o dia ${preferredDate}` : ''}.${extraDescription ? ` Observações: ${extraDescription}` : ''}`,
       timestamp: new Date().toISOString(),
       attachment: pastedImageUrl ? {
         type: 'image',
@@ -173,23 +182,23 @@ export default function ClientPortal({
     };
     onAddChatMessage(clientMessage);
 
-    // Simulated automated assistant answer following standard procedures
+    // Resposta automática de confirmação
     setIsRequestSent(true);
     setTimeout(() => {
       const assistantMessage: ChatMessage = {
         id: `request-msg-srv-${Date.now()}`,
         clientId: currentClient.id,
         sender: 'staff',
-        senderName: 'Carlos Eduardo',
-        message: `Olá Marina! Recebido seu pedido eletrônico de "${srv.name}". Já estou montando a proposta sob medida analisando as imagens anexadas. Em minutos ela estará disponível na sua aba "Orçamentos". Qualquer dúvida, me diga aqui!`,
+        senderName: contactLabel,
+        message: `Olá ${firstName}! Recebemos seu pedido de "${requestedService.trim()}". Vamos montar a proposta e ela aparecerá na sua aba "Orçamentos". Qualquer dúvida, é só falar por aqui!`,
         timestamp: new Date().toISOString()
       };
       onAddChatMessage(assistantMessage);
     }, 2000);
 
-    triggerToast('Solicitação técnica enviada com sucesso! O gerente executivo foi notificado e responderá no chat.', 'success');
+    triggerToast('Solicitação enviada com sucesso! A equipe foi notificada e responderá no chat.', 'success');
     setActiveSubTab('chat');
-    setSelectedServiceId('');
+    setRequestedService('');
     setExtraDescription('');
     setPastedImageUrl('');
     setIsRequestSent(false);
@@ -339,13 +348,18 @@ export default function ClientPortal({
                 Acompanhe seus serviços e orçamentos, converse com a equipe e faça novas solicitações de atendimento — tudo em um só lugar.
               </p>
               
-              <div className="mt-6 flex space-x-4">
+              <div className="mt-6 flex flex-wrap gap-3">
                 <LuxuryButton variant="gold" onClick={() => setActiveSubTab('solicitar')}>
-                  Solicitar Nova Manutenção
+                  Solicitar Novo Serviço
                 </LuxuryButton>
                 <LuxuryButton variant="outline" className="border-[#FAF9F5]/30 text-[#FBFBFA] hover:bg-[#FAF9F5]/10 hover:text-white" onClick={() => setActiveSubTab('chat')}>
-                  Falar com a equipe
+                  Falar com {contactLabel}
                 </LuxuryButton>
+                {whatsappUrl && (
+                  <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="px-4 py-2 rounded-lg text-xs font-mono font-medium uppercase tracking-wide bg-[#25D366] text-black hover:opacity-90 transition cursor-pointer flex items-center gap-2">
+                    WhatsApp
+                  </a>
+                )}
               </div>
             </div>
 
@@ -438,25 +452,28 @@ export default function ClientPortal({
           <div className="max-w-2xl mx-auto space-y-6 animate-fade" id="client-request-tab">
             <Card>
               <div className="border-b border-stone-100 pb-4 mb-4 select-none">
-                <span className="text-[10px] uppercase font-mono text-[#7C7873]">Atendimento Direto CA.RO TECH</span>
-                <h3 className="font-serif text-lg font-medium text-gray-900 mt-1">Solicitar Atendimento Técnico e Manutenção</h3>
-                <p className="text-xs text-[#7C7873] mt-1">Nossa equipe responderá em até 15 minutos montando uma Proposta com preços justos e equipe habilitada.</p>
+                <span className="text-[10px] uppercase font-mono text-[#7C7873]">Atendimento Direto {company.name || 'CA.RO TECH'}</span>
+                <h3 className="font-serif text-lg font-medium text-gray-900 mt-1">Solicitar Novo Serviço</h3>
+                <p className="text-xs text-[#7C7873] mt-1">Descreva o que você precisa. Nossa equipe responderá montando uma proposta.</p>
               </div>
 
               <form onSubmit={handleSubmitServiceRequest} className="space-y-4 text-xs text-left">
                 <div>
-                  <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Qual serviço premium você necessita?</label>
-                  <select 
+                  <label className="block text-[10px] uppercase font-mono text-gray-600 mb-1">Qual serviço você precisa?</label>
+                  <input
                     required
+                    type="text"
+                    list="catalogo-servicos"
+                    placeholder="Ex: Instalação de ar-condicionado, limpeza de caixa d'água..."
                     className="w-full bg-stone-50 border border-stone-300 rounded-lg p-2.5 font-semibold text-gray-950 focus:outline-none focus:border-[#D4AF37]"
-                    value={selectedServiceId}
-                    onChange={(e) => setSelectedServiceId(e.target.value)}
-                  >
-                    <option value="">-- Selecione o serviço desejado --</option>
+                    value={requestedService}
+                    onChange={(e) => setRequestedService(e.target.value)}
+                  />
+                  <datalist id="catalogo-servicos">
                     {services.map(s => (
-                      <option key={s.id} value={s.id}>{s.name} (Tabela Estimada: R${s.basePrice})</option>
+                      <option key={s.id} value={s.name} />
                     ))}
-                  </select>
+                  </datalist>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -700,9 +717,32 @@ export default function ClientPortal({
 
                     <div className="space-y-1.5 text-xs text-gray-700 mb-4 text-left">
                       <p className="font-medium text-gray-900 text-sm">{inv.description}</p>
-                      <p>Vencimento do Boleto/PIX: <strong>{inv.dueDate}</strong></p>
-                      <p>Valor de Faturamento: <strong>{inv.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong></p>
+                      <p>Vencimento: <strong>{inv.dueDate}</strong></p>
+                      <p>Valor: <strong>{inv.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong></p>
                     </div>
+
+                    {inv.status === 'Aguardando pagamento' && (company.pixKey || inv.receiptUrl) && (
+                      <div className="mb-4 rounded-lg border border-[#D4AF37]/30 bg-[#D4AF37]/5 p-3 space-y-2 text-left">
+                        {company.pixKey && (
+                          <div>
+                            <p className="text-[10px] uppercase font-mono text-[#7C7873] mb-1">Pague por PIX</p>
+                            <div className="flex items-center gap-2">
+                              <code className="flex-1 text-xs text-gray-900 bg-white/70 border border-stone-200 rounded px-2 py-1.5 truncate">{company.pixKey}</code>
+                              <button
+                                type="button"
+                                onClick={() => { navigator.clipboard?.writeText(company.pixKey); triggerToast('Chave PIX copiada!', 'success'); }}
+                                className="text-[10px] font-mono px-2.5 py-1.5 rounded bg-[#c5a059] text-black font-bold hover:opacity-90 cursor-pointer whitespace-nowrap"
+                              >
+                                Copiar
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                        {inv.receiptUrl && (
+                          <a href={inv.receiptUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-[11px] font-mono text-[#8e6d2a] underline">Abrir boleto / link de pagamento</a>
+                        )}
+                      </div>
+                    )}
 
                     <div className="pt-4 border-t border-stone-100 flex justify-end space-x-2">
                       {inv.status === 'Aguardando pagamento' ? (
@@ -732,7 +772,7 @@ export default function ClientPortal({
                             }
                           }}
                         >
-                          Pagar via PIX Copia & Cola
+                          Já paguei (confirmar)
                         </LuxuryButton>
                       ) : (
                         <span className="text-xs font-mono text-green-700 font-bold flex items-center">

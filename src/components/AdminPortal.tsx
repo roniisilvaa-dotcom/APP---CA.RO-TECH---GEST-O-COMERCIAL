@@ -1803,10 +1803,12 @@ export default function AdminPortal({
               <div className="bg-[#121212] border border-white/5 rounded-xl p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
                 {[
                   { key: 'name', label: 'Nome da empresa', ph: 'CA.RO TECH', full: true },
+                  { key: 'contactName', label: 'Nome do responsável (botão "Falar com…")', ph: 'Ex: Roni', full: true },
                   { key: 'document', label: 'CNPJ / CPF', ph: '00.000.000/0001-00' },
                   { key: 'phone', label: 'Telefone / WhatsApp', ph: '(00) 90000-0000' },
                   { key: 'email', label: 'E-mail', ph: 'contato@empresa.com.br' },
                   { key: 'website', label: 'Site', ph: 'suaempresa.com.br' },
+                  { key: 'pixKey', label: 'Chave PIX (para cobranças)', ph: 'CPF, e-mail, telefone ou aleatória', full: true },
                   { key: 'address', label: 'Endereço', ph: 'Rua, número, bairro', full: true },
                   { key: 'city', label: 'Cidade / UF', ph: 'São Paulo, SP' },
                 ].map(f => (

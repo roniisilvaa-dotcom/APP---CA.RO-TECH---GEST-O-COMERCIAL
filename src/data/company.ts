@@ -5,12 +5,14 @@
 
 export interface CompanyProfile {
   name: string;        // Nome da empresa / gestor
+  contactName: string; // Nome do responsável (botão "Falar com ...")
   document: string;    // CNPJ ou CPF
   phone: string;       // Telefone / WhatsApp
   email: string;
   address: string;     // Endereço completo
   city: string;
   website: string;
+  pixKey: string;       // Chave PIX padrão (módulo Pagar)
   logoDataUrl: string;  // Logo em base64 (data URL) ou vazio
   photoDataUrl: string; // Foto (fachada/responsável) em base64 ou vazio
   accent: string;       // Cor de destaque dos documentos
@@ -20,12 +22,14 @@ const STORAGE_KEY = 'caro_company';
 
 export const DEFAULT_COMPANY: CompanyProfile = {
   name: 'CA.RO TECH',
+  contactName: '',
   document: '',
   phone: '',
   email: 'contato@carostudio.com.br',
   address: '',
   city: '',
   website: 'carostudio.com.br',
+  pixKey: '',
   logoDataUrl: '',
   photoDataUrl: '',
   accent: '#c5a059',
