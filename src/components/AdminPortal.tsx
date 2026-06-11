@@ -39,6 +39,8 @@ interface AdminPortalProps {
   onToggleChecklistItem: (soId: string, index: number) => void;
   onUpdateFinanceStatus: (financeId: string, status: FinanceRecord['status'], method?: FinanceRecord['paymentMethod']) => void;
   onAddFinanceRecord: (record: FinanceRecord) => void;
+  onUpdateFinanceRecord: (record: FinanceRecord) => void;
+  onDeleteFinanceRecord: (id: string) => void;
   activeChatClientId: string | null;
   setActiveChatClientId: (clientId: string | null) => void;
   onChangeProfile: (profile: 'admin' | 'employee' | 'client' | 'blueprint') => void;
@@ -71,6 +73,8 @@ export default function AdminPortal({
   onToggleChecklistItem,
   onUpdateFinanceStatus,
   onAddFinanceRecord,
+  onUpdateFinanceRecord,
+  onDeleteFinanceRecord,
   activeChatClientId,
   setActiveChatClientId,
   onChangeProfile,
@@ -202,6 +206,69 @@ export default function AdminPortal({
 
   const [crmDirectChatMessage, setCrmDirectChatMessage] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
+
+  // ───────── Financeiro (gestão completa) ─────────
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const curMonth = todayStr.slice(0, 7);
+  const [finMonth, setFinMonth] = useState(curMonth);
+  const [finType, setFinType] = useState<'all' | 'receber' | 'pagar'>('all');
+  const [isFinanceModalOpen, setIsFinanceModalOpen] = useState(false);
+  const [editingFinanceId, setEditingFinanceId] = useState<string | null>(null);
+  const emptyFinForm = { type: 'pagar' as 'receber' | 'pagar', description: '', category: '', amount: '', dueDate: todayStr, status: 'Aguardando pagamento' as FinanceRecord['status'], paymentMethod: '' as string, recurring: false, clientName: '' };
+  const [finForm, setFinForm] = useState(emptyFinForm);
+
+  const finMonthOf = (f: FinanceRecord) => (f.status === 'Pago total' && f.paymentDate ? f.paymentDate : f.dueDate).slice(0, 7);
+  const isOpen = (f: FinanceRecord) => f.status === 'Aguardando pagamento' || f.status === 'Pago parcial' || f.status === 'Vencido';
+  const effStatus = (f: FinanceRecord): FinanceRecord['status'] => (isOpen(f) && f.dueDate < todayStr ? 'Vencido' : f.status);
+
+  const finOfMonth = finances.filter(f => finMonthOf(f) === finMonth && (finType === 'all' || f.type === finType));
+  const recebidoMes = finOfMonth.filter(f => f.type === 'receber' && f.status === 'Pago total').reduce((s, f) => s + f.amount, 0);
+  const pagoMes = finOfMonth.filter(f => f.type === 'pagar' && f.status === 'Pago total').reduce((s, f) => s + f.amount, 0);
+  const saldoMes = recebidoMes - pagoMes;
+  const aReceberAberto = finances.filter(f => f.type === 'receber' && isOpen(f)).reduce((s, f) => s + f.amount, 0);
+  const aPagarAberto = finances.filter(f => f.type === 'pagar' && isOpen(f)).reduce((s, f) => s + f.amount, 0);
+  const vencidos = finances.filter(f => isOpen(f) && f.dueDate < todayStr);
+
+  const openNewFinance = (type: 'receber' | 'pagar') => { setEditingFinanceId(null); setFinForm({ ...emptyFinForm, type, dueDate: todayStr }); setIsFinanceModalOpen(true); };
+  const openEditFinance = (f: FinanceRecord) => {
+    setEditingFinanceId(f.id);
+    setFinForm({ type: f.type, description: f.description, category: f.category || '', amount: String(f.amount), dueDate: f.dueDate, status: f.status, paymentMethod: f.paymentMethod || '', recurring: !!f.recurring, clientName: f.clientName || '' });
+    setIsFinanceModalOpen(true);
+  };
+  const saveFinance = () => {
+    const amount = parseFloat(String(finForm.amount).replace(',', '.'));
+    if (!finForm.description.trim() || !amount || amount <= 0) { triggerToast('Informe descrição e valor.', 'error'); return; }
+    const base: FinanceRecord = {
+      id: editingFinanceId || `FIN-${Date.now()}`,
+      description: finForm.description.trim(),
+      type: finForm.type,
+      category: finForm.category.trim() || (finForm.type === 'receber' ? 'Receita' : 'Despesa'),
+      amount,
+      dueDate: finForm.dueDate,
+      status: finForm.status,
+      paymentMethod: (finForm.paymentMethod || undefined) as FinanceRecord['paymentMethod'],
+      paymentDate: finForm.status === 'Pago total' ? todayStr : undefined,
+      clientName: finForm.clientName.trim() || undefined,
+      centerOfCost: finForm.type === 'receber' ? 'Receitas' : 'Despesas',
+      recurring: finForm.recurring,
+    };
+    if (editingFinanceId) onUpdateFinanceRecord(base); else onAddFinanceRecord(base);
+    setIsFinanceModalOpen(false);
+    triggerToast(editingFinanceId ? 'Lançamento atualizado.' : 'Lançamento adicionado.', 'success');
+  };
+  const lancarRecorrentes = () => {
+    const templates = finances.filter(f => f.recurring);
+    let added = 0;
+    templates.forEach(t => {
+      const existsThisMonth = finances.some(f => f.recurring && f.description === t.description && f.dueDate.slice(0, 7) === finMonth);
+      if (!existsThisMonth) {
+        const day = t.dueDate.slice(8, 10);
+        onAddFinanceRecord({ ...t, id: `FIN-${Date.now()}-${added}`, dueDate: `${finMonth}-${day}`, status: 'Aguardando pagamento', paymentDate: undefined, paymentMethod: undefined });
+        added++;
+      }
+    });
+    triggerToast(added ? `${added} lançamento(s) fixo(s) gerado(s) para ${finMonth}.` : 'Nada novo a lançar neste mês.', added ? 'success' : 'info');
+  };
 
   // Recalculate Dashboard KPIs
   const totalFaturamento = finances
@@ -1501,112 +1568,118 @@ export default function AdminPortal({
 
           {/* 7. FLUXO FINANCEIRO TAB */}
           {activeTab === 'finance' && (
-            <div className="space-y-6" id="tab-finance-view">
-              {/* Financial cards panel */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="space-y-5" id="tab-finance-view">
+              {/* Toolbar */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <input type="month" value={finMonth} onChange={e => setFinMonth(e.target.value)} className="bg-[#1a1a1a] border border-white/10 rounded-lg text-xs py-2 px-3 text-white" />
+                  <div className="flex bg-[#121212] border border-white/10 rounded-lg overflow-hidden">
+                    {(['all', 'receber', 'pagar'] as const).map(t => (
+                      <button key={t} onClick={() => setFinType(t)} className={`text-[10px] font-mono uppercase px-3 py-2 transition cursor-pointer ${finType === t ? 'bg-[#c5a059] text-black font-bold' : 'text-stone-400 hover:text-white'}`}>
+                        {t === 'all' ? 'Tudo' : t === 'receber' ? 'Receitas' : 'Despesas'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button onClick={lancarRecorrentes} className="text-[11px] font-mono px-3 py-2 rounded-lg border border-white/10 text-stone-300 hover:bg-white/5 transition cursor-pointer">Lançar fixas do mês</button>
+                  <button onClick={() => openNewFinance('receber')} className="text-[11px] font-mono font-bold px-3 py-2 rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 transition cursor-pointer">+ Receita</button>
+                  <button onClick={() => openNewFinance('pagar')} className="text-[11px] font-mono font-bold px-3 py-2 rounded-lg bg-red-600/90 text-white hover:bg-red-500 transition cursor-pointer">+ Despesa</button>
+                </div>
+              </div>
+
+              {/* KPIs do mês */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <Card>
-                  <span className="text-[9px] uppercase font-mono text-[#7C7873] tracking-wider block mb-1">Entradas Efetivadas</span>
-                  <p className="text-xl font-mono font-bold text-green-800">
-                    {totalFaturamento.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                  </p>
-                  <p className="text-[10px] text-[#7C7873] font-mono mt-1">Somas de PIX e faturas pagas</p>
+                  <span className="text-[9px] uppercase font-mono text-stone-400 tracking-wider block mb-1">Recebido no mês</span>
+                  <p className="text-lg font-mono font-bold text-emerald-400">{recebidoMes.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
                 </Card>
                 <Card>
-                  <span className="text-[9px] uppercase font-mono text-[#7C7873] tracking-wider block mb-1">Previsão a Receber</span>
-                  <p className="text-xl font-mono font-bold text-blue-800">
-                    {contasAReceber.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                  </p>
-                  <p className="text-[10px] text-[#7C7873] font-mono mt-1">Orçamentos fechados em carteira</p>
+                  <span className="text-[9px] uppercase font-mono text-stone-400 tracking-wider block mb-1">Pago no mês</span>
+                  <p className="text-lg font-mono font-bold text-red-400">{pagoMes.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
                 </Card>
                 <Card>
-                  <span className="text-[9px] uppercase font-mono text-[#7C7873] tracking-wider block mb-1">Contas a Pagar Operacionais</span>
-                  <p className="text-xl font-mono font-bold text-red-800">
-                    {contasAPagar.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                  </p>
-                  <p className="text-[10px] text-[#7C7873] font-mono mt-1">Insumos e folha contratada</p>
+                  <span className="text-[9px] uppercase font-mono text-stone-400 tracking-wider block mb-1">Saldo do mês</span>
+                  <p className={`text-lg font-mono font-bold ${saldoMes >= 0 ? 'text-white' : 'text-red-400'}`}>{saldoMes.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
                 </Card>
                 <Card>
-                  <span className="text-[9px] uppercase font-mono text-[#7C7873] tracking-wider block mb-1">Lucro Estimado</span>
-                  <p className="text-xl font-mono font-bold text-gray-900">
-                    {saldoPrevisto.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                  </p>
-                  <p className="text-[10px] text-green-700 font-mono mt-1">Ganho projetado de 72.5%</p>
+                  <span className="text-[9px] uppercase font-mono text-stone-400 tracking-wider block mb-1">Em aberto</span>
+                  <p className="text-[11px] font-mono text-emerald-300">A receber: {aReceberAberto.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+                  <p className="text-[11px] font-mono text-red-300">A pagar: {aPagarAberto.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
                 </Card>
               </div>
 
-              {/* Spreadsheets ledger book table */}
-              <Card>
-                <div className="flex justify-between items-center mb-6">
-                  <h3 className="font-serif text-base font-medium text-[#121212]">Livro de Caixa Geral</h3>
-                  <div className="flex space-x-2">
-                    <LuxuryButton variant="outline" onClick={() => handleExportSimulated('pdf', 'Livro de Caixa')}>Exportar PDF</LuxuryButton>
-                    <LuxuryButton variant="outline" onClick={() => handleExportSimulated('excel', 'Livro de Caixa')}>Exportar Excel</LuxuryButton>
-                  </div>
+              {vencidos.length > 0 && (
+                <div className="bg-red-950/30 border border-red-900/40 rounded-xl p-3 text-xs text-red-300 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span><strong>{vencidos.length}</strong> lançamento(s) vencido(s), somando <strong>{vencidos.reduce((s, f) => s + f.amount, 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>.</span>
                 </div>
+              )}
 
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs font-mono">
-                    <thead>
-                      <tr className="border-b border-[#E9E6E0] text-[#7C7873] uppercase text-[10px]">
-                        <th className="py-3 px-4">ID Transação</th>
-                        <th className="py-3 px-4">Descrição</th>
-                        <th className="py-3 px-4">Tipo</th>
-                        <th className="py-3 px-4">Categoria / Custo</th>
-                        <th className="py-3 px-4">Vencimento</th>
-                        <th className="py-3 px-4 text-right">Valor</th>
-                        <th className="py-3 px-4 text-center">Forma</th>
-                        <th className="py-3 px-4 text-center">Status</th>
-                        <th className="py-3 px-4 text-center">Ações</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#F2EFE9] text-gray-700">
-                      {finances.map((f) => (
-                        <tr key={f.id} className="hover:bg-[#FBFBFA]">
-                          <td className="py-3 px-4 font-semibold text-[#121212]">{f.id}</td>
-                          <td className="py-3 px-4">{f.description}</td>
-                          <td className="py-3 px-4">
-                            <span className={f.type === 'receber' ? 'text-green-700 font-semibold' : 'text-red-700 font-semibold'}>
-                              {f.type === 'receber' ? 'RECEITA' : 'DESPESA'}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 text-[#7C7873]">{f.category}</td>
-                          <td className="py-3 px-4">{f.dueDate}</td>
-                          <td className="py-3 px-4 text-right font-bold text-gray-900">
-                            {f.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                          </td>
-                          <td className="py-3 px-4 text-center">
-                            <span className="bg-[#F2EFE9] px-2 py-0.5 rounded text-[10px] text-gray-700">
-                              {f.paymentMethod || 'Aguardando'}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 text-center">
-                            <PremiumBadge label={f.status} type={f.status === 'Pago total' ? 'success' : 'warning'} />
-                          </td>
-                          <td className="py-3 px-4 text-center">
-                            {f.status === 'Aguardando pagamento' && (
-                              <div className="flex space-x-1.5 justify-center">
-                                <button 
-                                  onClick={() => onUpdateFinanceStatus(f.id, 'Pago total', 'PIX')}
-                                  className="bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-[10px] font-bold"
-                                  title="Marcar como Pago por PIX"
-                                >
-                                  Pagar por PIX
-                                </button>
-                                <button 
-                                  onClick={() => onUpdateFinanceStatus(f.id, 'Pago total', 'Cartão de crédito')}
-                                  className="bg-stone-100 text-[#121212] px-1.5 py-0.5 rounded text-[10px] font-bold"
-                                  title="Pago por Cartão"
-                                >
-                                  Cartão
-                                </button>
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+              {/* Tabela do mês */}
+              <Card>
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-serif text-base font-medium text-white">Lançamentos de {finMonth.split('-').reverse().join('/')}</h3>
+                  <span className="text-[10px] font-mono text-stone-500">{finOfMonth.length} item(ns)</span>
                 </div>
+                {finOfMonth.length === 0 ? (
+                  <p className="text-xs text-stone-500 text-center py-8">Nenhum lançamento neste mês. Use <strong className="text-[#c5a059]">+ Receita</strong> ou <strong className="text-[#c5a059]">+ Despesa</strong>.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-white/10 text-stone-400 uppercase text-[10px] font-mono">
+                          <th className="py-2.5 px-3">Descrição</th>
+                          <th className="py-2.5 px-3">Categoria</th>
+                          <th className="py-2.5 px-3">Vencimento</th>
+                          <th className="py-2.5 px-3 text-right">Valor</th>
+                          <th className="py-2.5 px-3 text-center">Status</th>
+                          <th className="py-2.5 px-3 text-center">Ações</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                        {finOfMonth.map(f => {
+                          const st = effStatus(f);
+                          const badgeType = st === 'Pago total' ? 'success' : st === 'Vencido' ? 'critical' : 'warning';
+                          return (
+                            <tr key={f.id} className="hover:bg-white/5">
+                              <td className="py-2.5 px-3">
+                                <span className={`mr-1.5 ${f.type === 'receber' ? 'text-emerald-400' : 'text-red-400'}`}>{f.type === 'receber' ? '▲' : '▼'}</span>
+                                <span className="text-white">{f.description}</span>
+                                {f.recurring && <span className="ml-1.5 text-[8px] font-mono uppercase bg-white/5 text-stone-400 px-1.5 py-0.5 rounded">fixa</span>}
+                              </td>
+                              <td className="py-2.5 px-3 text-stone-400">{f.category}</td>
+                              <td className="py-2.5 px-3 text-stone-300">{f.dueDate.split('-').reverse().join('/')}</td>
+                              <td className={`py-2.5 px-3 text-right font-mono font-bold ${f.type === 'receber' ? 'text-emerald-300' : 'text-red-300'}`}>{f.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td>
+                              <td className="py-2.5 px-3 text-center"><PremiumBadge label={st} type={badgeType as any} /></td>
+                              <td className="py-2.5 px-3">
+                                <div className="flex items-center justify-center gap-1.5">
+                                  {st !== 'Pago total' && (
+                                    <select
+                                      onChange={e => { if (e.target.value) onUpdateFinanceStatus(f.id, 'Pago total', e.target.value as FinanceRecord['paymentMethod']); }}
+                                      defaultValue=""
+                                      className="bg-emerald-600/20 text-emerald-300 border border-emerald-600/30 rounded text-[10px] py-1 px-1.5 cursor-pointer"
+                                      title="Marcar como pago"
+                                    >
+                                      <option value="">Receber/Pagar ✓</option>
+                                      <option value="PIX">via PIX</option>
+                                      <option value="Dinheiro">Dinheiro</option>
+                                      <option value="Cartão de crédito">Cartão</option>
+                                      <option value="Boleto">Boleto</option>
+                                      <option value="Transferência bancária">Transferência</option>
+                                    </select>
+                                  )}
+                                  <button onClick={() => openEditFinance(f)} className="text-stone-400 hover:text-[#c5a059] cursor-pointer" title="Editar"><Edit className="w-3.5 h-3.5" /></button>
+                                  <button onClick={() => { if (confirm('Excluir este lançamento?')) onDeleteFinanceRecord(f.id); }} className="text-stone-400 hover:text-red-400 cursor-pointer" title="Excluir"><Trash2 className="w-3.5 h-3.5" /></button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </Card>
             </div>
           )}
@@ -2126,6 +2199,78 @@ export default function AdminPortal({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: LANÇAMENTO FINANCEIRO */}
+      {isFinanceModalOpen && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="bg-[#0f0f0f] rounded-2xl border border-[#c5a059]/30 max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex justify-between items-center border-b border-white/5 pb-3">
+              <h3 className="font-serif text-base text-white">{editingFinanceId ? 'Editar lançamento' : finForm.type === 'receber' ? 'Nova receita' : 'Nova despesa'}</h3>
+              <button onClick={() => setIsFinanceModalOpen(false)}><X className="w-5 h-5 text-stone-400 hover:text-white" /></button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button onClick={() => setFinForm({ ...finForm, type: 'receber' })} className={`py-2 rounded-lg text-xs font-mono uppercase cursor-pointer transition ${finForm.type === 'receber' ? 'bg-emerald-600 text-white font-bold' : 'bg-[#1a1a1a] text-stone-400 border border-white/10'}`}>Receita (entra)</button>
+              <button onClick={() => setFinForm({ ...finForm, type: 'pagar' })} className={`py-2 rounded-lg text-xs font-mono uppercase cursor-pointer transition ${finForm.type === 'pagar' ? 'bg-red-600 text-white font-bold' : 'bg-[#1a1a1a] text-stone-400 border border-white/10'}`}>Despesa (sai)</button>
+            </div>
+
+            <div>
+              <label className="block text-[10px] uppercase font-mono text-stone-400 mb-1">Descrição *</label>
+              <input value={finForm.description} onChange={e => setFinForm({ ...finForm, description: e.target.value })} placeholder="Ex: Aluguel, Serviço cliente X, Material…" className="w-full bg-[#1a1a1a] border border-white/10 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-[#c5a059]" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[10px] uppercase font-mono text-stone-400 mb-1">Valor (R$) *</label>
+                <input value={finForm.amount} onChange={e => setFinForm({ ...finForm, amount: e.target.value })} inputMode="decimal" placeholder="0,00" className="w-full bg-[#1a1a1a] border border-white/10 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-[#c5a059]" />
+              </div>
+              <div>
+                <label className="block text-[10px] uppercase font-mono text-stone-400 mb-1">Vencimento</label>
+                <input type="date" value={finForm.dueDate} onChange={e => setFinForm({ ...finForm, dueDate: e.target.value })} className="w-full bg-[#1a1a1a] border border-white/10 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-[#c5a059]" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[10px] uppercase font-mono text-stone-400 mb-1">Categoria</label>
+                <input value={finForm.category} onChange={e => setFinForm({ ...finForm, category: e.target.value })} placeholder={finForm.type === 'receber' ? 'Serviços, Vendas…' : 'Aluguel, Folha, Insumos…'} className="w-full bg-[#1a1a1a] border border-white/10 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-[#c5a059]" />
+              </div>
+              <div>
+                <label className="block text-[10px] uppercase font-mono text-stone-400 mb-1">Situação</label>
+                <select value={finForm.status} onChange={e => setFinForm({ ...finForm, status: e.target.value as FinanceRecord['status'] })} className="w-full bg-[#1a1a1a] border border-white/10 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-[#c5a059]">
+                  <option value="Aguardando pagamento">Em aberto</option>
+                  <option value="Pago total">{finForm.type === 'receber' ? 'Já recebido' : 'Já pago'}</option>
+                </select>
+              </div>
+            </div>
+
+            {finForm.status === 'Pago total' && (
+              <div>
+                <label className="block text-[10px] uppercase font-mono text-stone-400 mb-1">Forma</label>
+                <select value={finForm.paymentMethod} onChange={e => setFinForm({ ...finForm, paymentMethod: e.target.value })} className="w-full bg-[#1a1a1a] border border-white/10 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-[#c5a059]">
+                  <option value="">Selecione…</option>
+                  <option value="PIX">PIX</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                  <option value="Cartão de crédito">Cartão de crédito</option>
+                  <option value="Cartão de débito">Cartão de débito</option>
+                  <option value="Boleto">Boleto</option>
+                  <option value="Transferência bancária">Transferência</option>
+                </select>
+              </div>
+            )}
+
+            <label className="flex items-center gap-2 text-xs text-stone-300 cursor-pointer">
+              <input type="checkbox" checked={finForm.recurring} onChange={e => setFinForm({ ...finForm, recurring: e.target.checked })} className="accent-[#c5a059]" />
+              Lançamento fixo (repete todo mês — use "Lançar fixas do mês")
+            </label>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-white/5">
+              <button onClick={() => setIsFinanceModalOpen(false)} className="px-4 py-2 text-stone-400 hover:text-white text-xs font-mono uppercase cursor-pointer">Cancelar</button>
+              <LuxuryButton variant="gold" onClick={saveFinance}>{editingFinanceId ? 'Salvar' : 'Adicionar'}</LuxuryButton>
+            </div>
           </div>
         </div>
       )}

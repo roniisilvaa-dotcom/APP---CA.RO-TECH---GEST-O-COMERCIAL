@@ -144,6 +144,7 @@ export interface FinanceRecord {
   quoteId?: string;
   centerOfCost: string;
   receiptUrl?: string;
+  recurring?: boolean; // despesa/receita fixa mensal
 }
 
 export interface StaffUser {

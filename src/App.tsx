@@ -398,6 +398,14 @@ export default function App() {
     setFinances(prev => [rec, ...prev]);
   };
 
+  const handleUpdateFinanceRecord = (rec: FinanceRecord) => {
+    setFinances(prev => prev.map(f => (f.id === rec.id ? rec : f)));
+  };
+
+  const handleDeleteFinanceRecord = (id: string) => {
+    setFinances(prev => prev.filter(f => f.id !== id));
+  };
+
   const handleUpdateFinanceStatus = (financeId: string, status: FinanceRecord['status'], method?: FinanceRecord['paymentMethod']) => {
     setFinances(prev => prev.map(f => {
       if (f.id === financeId) {
@@ -529,6 +537,8 @@ export default function App() {
             onToggleChecklistItem={handleToggleChecklistItem}
             onUpdateFinanceStatus={handleUpdateFinanceStatus}
             onAddFinanceRecord={handleAddFinanceRecord}
+            onUpdateFinanceRecord={handleUpdateFinanceRecord}
+            onDeleteFinanceRecord={handleDeleteFinanceRecord}
             activeChatClientId={activeChatClientId}
             setActiveChatClientId={setActiveChatClientId}
             onChangeProfile={setProfile}

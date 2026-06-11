@@ -1,4 +1,5 @@
 import { generateText } from 'ai';
+import { createOpenAI } from '@ai-sdk/openai';
 import crypto from 'crypto';
 
 const SECRET = process.env.AUTH_SECRET || 'dev-insecure-secret-change-me';
@@ -41,8 +42,14 @@ export default async function handler(req: any, res: any) {
       prompt = `Conversa até aqui:\n${history}\n\nEscreva a próxima resposta da empresa ao cliente.`;
     }
 
+    // Se houver chave OpenAI direta, usa o provider direto (sem precisar de cartão na Vercel).
+    // Caso contrário, usa o Vercel AI Gateway (exige cartão p/ créditos grátis).
+    const model: any = process.env.OPENAI_API_KEY
+      ? createOpenAI({ apiKey: process.env.OPENAI_API_KEY })('gpt-4o-mini')
+      : 'openai/gpt-4o-mini';
+
     const { text } = await generateText({
-      model: 'openai/gpt-4o-mini',
+      model,
       system,
       prompt,
       maxOutputTokens: 400,
