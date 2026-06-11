@@ -33,7 +33,20 @@ export default async function handler(req: any, res: any) {
     let system = '';
     let prompt = '';
 
-    if (mode === 'quote') {
+    if (mode === 'crm') {
+      const clientsCtx = Array.isArray(body?.clients)
+        ? body.clients.slice(0, 200).map((c: any) => `id=${c.id} | nome=${c.name} | cpf=${c.document || ''}`).join('\n')
+        : '';
+      system = `Você é o assistente de gestão de ${company}. O gestor vai te dar um comando em português sobre CLIENTES. Decida a ação e responda APENAS com um JSON válido (sem markdown, sem texto fora do JSON), no formato:
+{"action":"create|update|search|none","client":{"name":"","document":"","phone":"","email":"","city":"","address":""},"matchId":"","query":"","reply":""}
+Regras:
+- "create": preencha em "client" só os campos informados; "reply" confirma o cadastro.
+- "update": "matchId" = id do cliente existente (use a lista de contexto p/ achar por nome ou CPF); coloque os campos a alterar dentro de "client"; "reply" confirma.
+- "search": "query" = termo de busca (nome/cpf); "reply" comenta.
+- "none": quando não for sobre clientes; explique em "reply".
+Não invente dados não informados. "document" é o CPF/CNPJ só com o que o gestor disse.`;
+      prompt = `Clientes cadastrados (contexto):\n${clientsCtx || '(nenhum)'}\n\nComando do gestor: """${String(body?.text || '').slice(0, 800)}"""`;
+    } else if (mode === 'quote') {
       system = `Você é um assistente comercial de ${company}. A partir da descrição do serviço pedido pelo cliente, escreva uma proposta curta e profissional em português do Brasil: um título do serviço, uma breve descrição do que está incluso e uma observação. Não invente preço; deixe "[valor a definir]". Seja objetivo (máx. 120 palavras).`;
       prompt = `Pedido do cliente: """${String(body?.text || '').slice(0, 1500)}"""`;
     } else {
@@ -58,11 +71,26 @@ export default async function handler(req: any, res: any) {
       model,
       system,
       prompt,
-      maxOutputTokens: 400,
-      temperature: 0.6,
+      maxOutputTokens: mode === 'crm' ? 500 : 400,
+      temperature: mode === 'crm' ? 0.1 : 0.6,
     });
 
-    res.status(200).json({ text: (text || '').trim() });
+    const out = (text || '').trim();
+    if (mode === 'crm') {
+      // extrai o JSON da resposta (remove cercas de markdown se houver)
+      const jsonStr = out.replace(/```json|```/g, '').trim();
+      const start = jsonStr.indexOf('{');
+      const end = jsonStr.lastIndexOf('}');
+      try {
+        const parsed = JSON.parse(jsonStr.slice(start, end + 1));
+        res.status(200).json(parsed);
+      } catch {
+        res.status(200).json({ action: 'none', reply: out });
+      }
+      return;
+    }
+
+    res.status(200).json({ text: out });
   } catch (e: any) {
     res.status(500).json({ error: 'IA indisponível: ' + String(e?.message || e) });
   }

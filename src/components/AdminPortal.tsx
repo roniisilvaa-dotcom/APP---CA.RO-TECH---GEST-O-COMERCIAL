@@ -84,7 +84,7 @@ export default function AdminPortal({
   onUpdateStaffUser,
   onLogout
 }: AdminPortalProps) {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'crm' | 'messages' | 'services' | 'quotes' | 'orders' | 'calendar' | 'finance' | 'reports' | 'permissions' | 'settings'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'crm' | 'messages' | 'services' | 'quotes' | 'orders' | 'calendar' | 'finance' | 'reports' | 'permissions' | 'settings' | 'about'>('dashboard');
 
   // Configurações da empresa (logo, foto, CNPJ, etc.)
   const [company, setCompany] = useState<CompanyProfile>(() => getCompany());
@@ -206,6 +206,52 @@ export default function AdminPortal({
 
   const [crmDirectChatMessage, setCrmDirectChatMessage] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
+
+  // IA assistente do admin (cadastrar/buscar/alterar clientes por comando)
+  const [crmAiInput, setCrmAiInput] = useState('');
+  const [crmAiLoading, setCrmAiLoading] = useState(false);
+  const runCrmAi = async () => {
+    if (!crmAiInput.trim() || crmAiLoading) return;
+    setCrmAiLoading(true);
+    try {
+      const token = localStorage.getItem('caro_token') || '';
+      const r = await fetch('/api/ai', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ mode: 'crm', company: getCompany().name, text: crmAiInput, clients: clients.map(c => ({ id: c.id, name: c.name, document: c.document })) }),
+      });
+      const d = await r.json();
+      if (!r.ok) { triggerToast(d.error || 'IA indisponível.', 'error'); return; }
+      if (d.action === 'create' && d.client?.name) {
+        const phone = String(d.client.phone || '').trim();
+        const nc: Client = {
+          id: `cli-${Date.now()}`, name: String(d.client.name).trim(),
+          document: String(d.client.document || '').trim(), phone, whatsapp: phone.replace(/\D/g, ''),
+          email: String(d.client.email || '').trim(), address: String(d.client.address || '').trim(),
+          city: String(d.client.city || '').trim(), type: 'Premium', responsibleStaff: '', notes: '', status: 'Ativo',
+        };
+        onAddClient(nc);
+        triggerToast(d.reply || `Cliente "${nc.name}" cadastrado pela IA.`, 'success');
+        setCrmAiInput('');
+      } else if (d.action === 'update' && d.matchId) {
+        const existing = clients.find(c => c.id === d.matchId);
+        if (!existing) { triggerToast('Cliente não encontrado para alterar.', 'error'); return; }
+        const changes = Object.fromEntries(Object.entries(d.client || {}).filter(([, v]) => v));
+        const upd: any = { ...existing, ...changes };
+        if (changes.phone) upd.whatsapp = String(changes.phone).replace(/\D/g, '');
+        onUpdateClient(upd as Client);
+        triggerToast(d.reply || `Cliente "${existing.name}" atualizado pela IA.`, 'success');
+        setCrmAiInput('');
+      } else if (d.action === 'search') {
+        setClientSearch(d.query || crmAiInput);
+        triggerToast(d.reply || `Buscando "${d.query || crmAiInput}".`, 'info');
+        setCrmAiInput('');
+      } else {
+        triggerToast(d.reply || 'Não entendi — tente: "cadastrar cliente João, CPF..., telefone...".', 'info');
+      }
+    } catch { triggerToast('Falha ao falar com a IA.', 'error'); }
+    finally { setCrmAiLoading(false); }
+  };
 
   // ───────── Financeiro (gestão completa) ─────────
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -523,6 +569,7 @@ export default function AdminPortal({
             { id: 'finance', label: 'Fluxo Financeiro', icon: DollarSign, permissionKey: 'finance' },
             { id: 'permissions', label: 'Controle de Equipes', icon: Sliders, permissionKey: 'permissions' },
             { id: 'settings', label: 'Configurações', icon: Settings, permissionKey: 'permissions' },
+            { id: 'about', label: 'Sobre Nós', icon: Sparkles, permissionKey: 'dashboard' },
           ]
           .filter(item => {
             if (!loggedStaff) return true;
@@ -604,6 +651,7 @@ export default function AdminPortal({
               {activeTab === 'permissions' && 'Acessos & Colaboradores'}
               {activeTab === 'reports' && 'Relatórios'}
               {activeTab === 'settings' && 'Configurações da Empresa'}
+              {activeTab === 'about' && 'Sobre Nós'}
             </h1>
           </div>
           <div className="flex items-center space-x-6">
@@ -829,6 +877,30 @@ export default function AdminPortal({
           {/* 2. CRM TAB */}
           {activeTab === 'crm' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8" id="tab-crm-view">
+              {/* Assistente IA — cadastrar/buscar/alterar por comando */}
+              <div className="lg:col-span-12">
+                <div className="bg-gradient-to-r from-[#c5a059]/10 to-transparent border border-[#c5a059]/25 rounded-xl p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Sparkles className="w-4 h-4 text-[#c5a059]" />
+                    <span className="text-[11px] font-mono uppercase tracking-wider text-[#c5a059]">Assistente IA — fale por comando</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={crmAiInput}
+                      onChange={e => setCrmAiInput(e.target.value)}
+                      onKeyDown={e => { if (e.key === 'Enter') runCrmAi(); }}
+                      placeholder='Ex: "cadastrar cliente João Silva, CPF 123.456.789-09, telefone (11) 99999-0000" · "buscar Maria" · "alterar o telefone do João para 11988887777"'
+                      className="flex-1 bg-[#141414] border border-white/10 rounded-lg text-xs py-2.5 px-3 text-white focus:outline-none focus:border-[#c5a059]"
+                    />
+                    <button onClick={runCrmAi} disabled={crmAiLoading} className="bg-[#c5a059] text-black font-bold text-xs font-mono uppercase px-4 rounded-lg hover:bg-[#d4b06a] transition cursor-pointer disabled:opacity-60 whitespace-nowrap">
+                      {crmAiLoading ? 'Pensando…' : 'Enviar'}
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-stone-500 mt-1.5">A IA cadastra, busca e altera clientes por você.</p>
+                </div>
+              </div>
+
               {/* Central left side client search and list */}
               <div className="lg:col-span-4 space-y-4">
                 <div className="relative">
@@ -1946,6 +2018,64 @@ export default function AdminPortal({
               </div>
             );
           })()}
+
+          {/* ───────────── SOBRE NÓS (CA.RO TECH) ───────────── */}
+          {activeTab === 'about' && (
+            <div className="max-w-3xl mx-auto space-y-6">
+              <div className="relative overflow-hidden rounded-2xl border border-[#c5a059]/30 bg-gradient-to-br from-[#161616] to-[#0d0d0d] p-8">
+                <div className="absolute top-0 right-0 p-8 opacity-10"><Sparkles className="w-44 h-44 text-[#c5a059]" /></div>
+                <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-[#c5a059]">Desenvolvido por</span>
+                <h2 className="font-serif text-4xl text-white mt-1">CA.RO TECH</h2>
+                <p className="text-sm text-stone-400 mt-3 max-w-xl leading-relaxed">
+                  Tecnologia sob medida para negócios que querem crescer com organização e inteligência.
+                  Criamos sistemas de gestão de alta performance, com Inteligência Artificial integrada,
+                  do atendimento ao financeiro.
+                </p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <a href="https://caroimage.com/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#c5a059] text-black text-xs font-mono font-bold uppercase tracking-wider hover:bg-[#d4b06a] transition cursor-pointer">
+                    Nosso Site <ArrowRight className="w-3.5 h-3.5" />
+                  </a>
+                  <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-white/10 text-stone-300 text-xs font-mono">
+                    <MapPin className="w-3.5 h-3.5 text-[#c5a059]" /> Alphaville · Barueri — SP
+                  </span>
+                </div>
+              </div>
+
+              {/* Tecnologia proprietária */}
+              <div className="bg-[#121212] border border-white/5 rounded-2xl p-6">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="p-2.5 rounded-xl bg-[#c5a059]/10 border border-[#c5a059]/30"><Award className="w-5 h-5 text-[#c5a059]" /></div>
+                  <div>
+                    <h3 className="font-serif text-xl text-white">Tecnologia CA.RO Cortex™</h3>
+                    <p className="text-[10px] font-mono uppercase tracking-wider text-[#c5a059]">Motor de Gestão Inteligente · Exclusivo CA.RO TECH</p>
+                  </div>
+                </div>
+                <p className="text-sm text-stone-400 leading-relaxed">
+                  O <strong className="text-white">CA.RO Cortex™</strong> é o núcleo proprietário que orquestra,
+                  em tempo real, CRM, financeiro, atendimento e Inteligência Artificial generativa em um só cérebro digital.
+                  Cada solicitação do cliente, cada orçamento e cada lançamento financeiro é processado e sincronizado
+                  instantaneamente entre todos os dispositivos — com a IA aprendendo o tom do seu negócio para responder,
+                  cadastrar e organizar por você.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
+                  {[
+                    { t: 'Sincronização total', d: 'Mesmos dados em todos os aparelhos, na hora.' },
+                    { t: 'IA generativa', d: 'Responde clientes e gerencia cadastros por comando.' },
+                    { t: 'Segurança bancária', d: 'Acesso por token e dados criptografados.' },
+                  ].map((f, i) => (
+                    <div key={i} className="bg-[#1a1a1a] border border-white/5 rounded-xl p-4">
+                      <p className="text-sm font-semibold text-[#c5a059]">{f.t}</p>
+                      <p className="text-[11px] text-stone-400 mt-1 leading-relaxed">{f.d}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <p className="text-center text-[11px] font-mono text-stone-500">
+                © 2026 CA.RO TECH · Alphaville, Barueri — SP · <a href="https://caroimage.com/" target="_blank" rel="noopener noreferrer" className="text-[#c5a059] hover:underline">caroimage.com</a>
+              </p>
+            </div>
+          )}
 
           {/* ───────────── CONFIGURAÇÕES DA EMPRESA ───────────── */}
           {activeTab === 'settings' && (
