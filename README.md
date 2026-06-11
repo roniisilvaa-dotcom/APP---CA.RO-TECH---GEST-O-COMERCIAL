@@ -1,20 +1,44 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# CA.RO TECH | GESTÃO
 
-# Run and deploy your AI Studio app
+Plataforma de gestão comercial completa: CRM, orçamentos (PDF), ordens de serviço,
+agenda, **financeiro completo**, portal do cliente (acesso por QR + CPF) e **IA no atendimento**.
 
-This contains everything you need to run your app locally.
+- **No ar:** https://gestao.carostudio.com.br
+- **Stack:** React 19 + Vite + Tailwind v4 · API serverless (Vercel Functions) · **Neon Postgres**
+- **Repo:** github.com/roniisilvaa-dotcom/APP---CA.RO-TECH---GEST-O-COMERCIAL
 
-View your app in AI Studio: https://ai.studio/apps/981b380c-02ed-4e1b-a4e0-85b05d59095f
+## Acessos
+| Usuário | Senha | Papel |
+|---|---|---|
+| `admcaro` | `admcaro` | Administrador (opera o sistema) |
+| `devcaro` | `devcaro` | Desenvolvedor (painel de controle) |
 
-## Run Locally
+> ⚠️ Troque essas senhas antes de entregar pro cliente.
 
-**Prerequisites:**  Node.js
+**Cliente final:** acessa por `gestao.carostudio.com.br/?app=cliente` (QR no admin → Configurações),
+faz login só com o **CPF** cadastrado, vê seus serviços/orçamentos, faz solicitações e paga via PIX.
 
+## Rodar localmente
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # build de produção
+```
+Para a API/banco localmente use `vercel dev` (precisa das env vars: `vercel env pull`).
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Banco de dados (Neon)
+- Fonte da verdade no Neon (Postgres). Tabela `kv` (JSONB por coleção).
+- API protegida por token: `api/auth.ts` (login) e `api/state.ts` (dados).
+- Env: `DATABASE_URL`, `AUTH_SECRET` (já configuradas na Vercel).
+
+## IA (assistente de atendimento)
+Endpoint `api/ai.ts` — botão "Sugerir resposta com IA" na aba Mensagens.
+Para ativar, defina **uma** opção (env var na Vercel):
+- `AI_API_KEY` (+ opcional `AI_BASE_URL`, `AI_MODEL`) — qualquer provedor OpenAI-compatível
+  (ex.: **Groq grátis sem cartão**: `AI_BASE_URL=https://api.groq.com/openai/v1`, `AI_MODEL=llama-3.3-70b-versatile`)
+- `OPENAI_API_KEY` — OpenAI direto
+- ou adicionar **cartão** no Vercel AI Gateway (créditos grátis)
+
+## Limites do plano (cliente atual)
+- 1 empresa, **máximo 4 usuários**.
+- Planos comerciais em `/?planos` (397 / 497 com IA / 619 com IA · mensal/anual).

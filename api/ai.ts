@@ -42,10 +42,16 @@ export default async function handler(req: any, res: any) {
       prompt = `Conversa até aqui:\n${history}\n\nEscreva a próxima resposta da empresa ao cliente.`;
     }
 
-    // Se houver chave OpenAI direta, usa o provider direto (sem precisar de cartão na Vercel).
-    // Caso contrário, usa o Vercel AI Gateway (exige cartão p/ créditos grátis).
-    const model: any = process.env.OPENAI_API_KEY
-      ? createOpenAI({ apiKey: process.env.OPENAI_API_KEY })('gpt-4o-mini')
+    // Provedor flexível:
+    //  - AI_API_KEY (+ AI_BASE_URL/AI_MODEL opcionais) → provider OpenAI-compatível direto
+    //    (ex.: Groq grátis sem cartão: AI_BASE_URL=https://api.groq.com/openai/v1, AI_MODEL=llama-3.3-70b-versatile)
+    //  - OPENAI_API_KEY → OpenAI direto
+    //  - senão → Vercel AI Gateway (exige cartão p/ créditos grátis)
+    const apiKey = process.env.AI_API_KEY || process.env.OPENAI_API_KEY || '';
+    const baseURL = process.env.AI_BASE_URL || undefined;
+    const modelName = process.env.AI_MODEL || 'gpt-4o-mini';
+    const model: any = apiKey
+      ? createOpenAI({ apiKey, baseURL })(modelName)
       : 'openai/gpt-4o-mini';
 
     const { text } = await generateText({
