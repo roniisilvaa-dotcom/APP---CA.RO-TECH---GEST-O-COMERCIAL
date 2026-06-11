@@ -169,7 +169,7 @@ export default function AdminPortal({
   const [newService, setNewService] = useState({
     name: '', category: '', description: '', basePrice: 0, estimatedCost: 0,
     standardDuration: '4h', suggestedRecurrence: 'A cada 6 meses', 
-    checklistPreset: ['', ''], responsibleTeam: 'Equipe Alpha Solar', materialsNeeded: '', notes: ''
+    checklistPreset: ['', ''], responsibleTeam: 'Equipe técnica', materialsNeeded: '', notes: ''
   });
 
   const [newQuote, setNewQuote] = useState({
@@ -197,7 +197,7 @@ export default function AdminPortal({
   const [newOSCalendar, setNewOSCalendar] = useState({
     clientId: '',
     serviceId: '',
-    dateScheduled: '2026-06-09',
+    dateScheduled: new Date().toISOString().slice(0,10),
     timeRange: '13:00 às 17:00',
     location: '',
     technicalNotes: '',
@@ -347,17 +347,20 @@ export default function AdminPortal({
   const activeClientsCount = clients.filter(c => c.status === 'Ativo').length;
   const pendingChatCount = chatThreads.reduce((sum, t) => sum + t.unreadCount, 0);
 
-  // Calendar Day Selector
-  const [selectedCalendarDate, setSelectedCalendarDate] = useState<string>('2026-06-09');
-  const weekDays = [
-    { day: 'Seg', num: '08', date: '2026-06-08' },
-    { day: 'Ter', num: '09', date: '2026-06-09' },
-    { day: 'Qua', num: '10', date: '2026-06-10' },
-    { day: 'Qui', num: '11', date: '2026-06-11' },
-    { day: 'Sex', num: '12', date: '2026-06-12' },
-    { day: 'Sab', num: '13', date: '2026-06-13' },
-    { day: 'Dom', num: '14', date: '2026-06-14' },
-  ];
+  // Calendar Day Selector — semana atual (dinâmica)
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const weekDays = (() => {
+    const base = new Date();
+    const monday = new Date(base);
+    monday.setDate(base.getDate() - ((base.getDay() + 6) % 7));
+    const names = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      const iso = d.toISOString().slice(0, 10);
+      return { day: names[i], num: iso.slice(8, 10), date: iso };
+    });
+  })();
 
   // Helper conversion for approved quotes
   const convertQuoteToOS = (quote: Quote) => {
@@ -373,7 +376,7 @@ export default function AdminPortal({
         serviceName: item.name,
         responsibleStaff: '',
         teamName: matchSrv?.responsibleTeam || 'Equipe Especialista',
-        dateScheduled: '2026-06-09',
+        dateScheduled: new Date().toISOString().slice(0,10),
         timeRange: '13:00 às 17:00',
         estimatedDuration: matchSrv?.standardDuration || '4h',
         location: clients.find(c => c.id === quote.clientId)?.address || 'Endereço registrado',
@@ -400,7 +403,7 @@ export default function AdminPortal({
       clientId: quote.clientId,
       clientName: quote.clientName,
       quoteId: quote.id,
-      centerOfCost: 'Centro de Faturamento Comercial'
+      centerOfCost: 'Receitas'
     };
     onAddFinanceRecord(newFinance);
     
@@ -631,7 +634,7 @@ export default function AdminPortal({
       {/* PAINEL CENTRAL DE CONTEÚDO */}
       <main className="flex-1 flex flex-col overflow-hidden bg-[#070707]" id="workspace-admin">
         {/* Top Header info */}
-        <header className="h-16 bg-[#0c0c0c] border-b border-white/5 px-8 flex items-center justify-between flex-shrink-0 select-none">
+        <header className="h-16 bg-[#0c0c0c] border-b border-white/5 px-4 md:px-8 flex items-center justify-between flex-shrink-0 select-none">
           <div className="flex items-center space-x-3">
             <button
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -670,7 +673,7 @@ export default function AdminPortal({
         </header>
 
         {/* ÁREA CENTRAL EM BANDEJAS */}
-        <div className="flex-1 overflow-y-auto p-8 bg-[#090909]" id="inner-view-admin">
+        <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-[#090909]" id="inner-view-admin">
           
           {/* 1. DASHBOARD TAB */}
           {activeTab === 'dashboard' && (
@@ -2221,7 +2224,7 @@ export default function AdminPortal({
       {/* MODAL: REGISTRAR EQUIPE / CREDENCIAIS */}
       {isNewStaffModalOpen && (
         <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fade">
-          <div className="bg-[#121212] border border-[#c5a059]/40 rounded-xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-[#121212] border border-[#c5a059]/40 rounded-xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b border-white/5 pb-3">
               <h3 className="font-serif text-base font-semibold text-[#c5a059] uppercase tracking-wider">Autorizar Integrante de Equipe</h3>
               <button onClick={() => setIsNewStaffModalOpen(false)} className="cursor-pointer">
@@ -2336,7 +2339,7 @@ export default function AdminPortal({
       {/* MODAL: LANÇAMENTO FINANCEIRO */}
       {isFinanceModalOpen && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-[#0f0f0f] rounded-2xl border border-[#c5a059]/30 max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-[#0f0f0f] rounded-2xl border border-[#c5a059]/30 max-w-md w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b border-white/5 pb-3">
               <h3 className="font-serif text-base text-white">{editingFinanceId ? 'Editar lançamento' : finForm.type === 'receber' ? 'Nova receita' : 'Nova despesa'}</h3>
               <button onClick={() => setIsFinanceModalOpen(false)}><X className="w-5 h-5 text-stone-400 hover:text-white" /></button>
@@ -2408,7 +2411,7 @@ export default function AdminPortal({
       {/* MODAL 1: NEW CLIENT */}
       {isNewClientModalOpen && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-[#0f0f0f] rounded-2xl border border-[#c5a059]/30 max-w-lg w-full p-6 md:p-8 space-y-5 shadow-2xl relative">
+          <div className="bg-[#0f0f0f] rounded-2xl border border-[#c5a059]/30 max-w-lg w-full p-6 md:p-8 space-y-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b border-white/5 pb-3.5">
               <div>
                 <h3 className="font-serif text-base font-light text-white tracking-wide">Cadastrar Novo Cliente</h3>
@@ -2571,7 +2574,7 @@ export default function AdminPortal({
       {/* MODAL 2: NEW SERVICE */}
       {isNewServiceModalOpen && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-gray-300 max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xl border border-gray-300 max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b border-gray-100 pb-3 font-serif">
               <h3 className="text-base font-bold text-gray-900">Novo Serviço</h3>
               <button onClick={() => setIsNewServiceModalOpen(false)}>
@@ -2784,7 +2787,7 @@ export default function AdminPortal({
       {/* OVERLAY EXTRA: CORPORATE PROPOSAL PDF SIMULATION */}
       {simulationPdfQuote && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[100] flex items-center justify-center p-4 overflow-y-auto">
-          <div id="quote-print-area" className="bg-[#FAF9F5] border-8 border-double border-[#c5a059] text-gray-900 rounded-none max-w-2xl w-full p-10 font-serif space-y-8 relative shadow-2xl">
+          <div id="quote-print-area" className="bg-[#FAF9F5] border-8 border-double border-[#c5a059] text-gray-900 rounded-none max-w-2xl w-full p-6 md:p-10 font-serif space-y-8 relative shadow-2xl max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setSimulationPdfQuote(null)}
               className="absolute top-4 right-4 bg-transparent border-0 cursor-pointer p-1 no-print"

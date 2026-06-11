@@ -64,7 +64,7 @@ export default function ClientPortal({
     : '';
 
   const [activeSubTab, setActiveSubTab] = useState<'inicio' | 'solicitar' | 'propostas' | 'chat' | 'pagamentos'>('inicio');
-  const [selectedClientDate, setSelectedClientDate] = useState('2026-06-09');
+  const [selectedClientDate, setSelectedClientDate] = useState(new Date().toISOString().slice(0,10));
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
 
   const triggerToast = (message: string, type: 'success' | 'info' | 'error' = 'success') => {
@@ -75,7 +75,7 @@ export default function ClientPortal({
   // Request new service form
   const [requestedService, setRequestedService] = useState('');
   const [extraDescription, setExtraDescription] = useState('');
-  const [preferredDate, setPreferredDate] = useState('2026-06-15');
+  const [preferredDate, setPreferredDate] = useState(new Date().toISOString().slice(0,10));
   const [pastedImageUrl, setPastedImageUrl] = useState('');
   const [isRequestSent, setIsRequestSent] = useState(false);
 
@@ -108,15 +108,15 @@ export default function ClientPortal({
         serviceId: item.serviceId,
         serviceName: item.name,
         responsibleStaff: 'Atendimento',
-        teamName: matchSrv?.responsibleTeam || 'Equipe Alpha Solar (NR-10/NR-35)',
-        dateScheduled: '2026-06-09',
+        teamName: matchSrv?.responsibleTeam || 'Equipe técnica',
+        dateScheduled: new Date().toISOString().slice(0,10),
         timeRange: '08:00 às 12:00',
         estimatedDuration: matchSrv?.standardDuration || '4h',
         location: currentClient.address,
         checklist: matchSrv?.checklistPreset.map(chk => ({ label: chk, checked: false })) || [],
         photosBefore: [],
         photosAfter: [],
-        technicalNotes: 'Orçamento aprovado diretamente pelo Portal Consumidor. Agendado para próxima janela operacional.',
+        technicalNotes: 'Orçamento aprovado pelo cliente no portal.',
         status: 'Aguardando início',
         updatedAt: new Date().toISOString()
       };
@@ -133,12 +133,12 @@ export default function ClientPortal({
       type: 'receber',
       category: quote.items[0]?.category || 'Serviços Faturados',
       amount: quote.total,
-      dueDate: '2026-06-21',
+      dueDate: new Date().toISOString().slice(0,10),
       status: 'Aguardando pagamento',
       clientId: currentClient.id,
       clientName: currentClient.name,
       quoteId: quote.id,
-      centerOfCost: 'Centro de Receita Bruta Residencial'
+      centerOfCost: 'Receitas'
     };
     onAddFinanceRecord(newInvoice);
 
@@ -148,7 +148,7 @@ export default function ClientPortal({
       clientId: currentClient.id,
       sender: 'staff',
       senderName: 'Atendimento CA.RO TECH',
-      message: `Recebemos sua aprovação digital para a Proposta Comercial ${quote.id}! Suas Ordens de Serviço técnico já foram cadastradas no cronograma operacional de logística para execução imediata em 09/06.`,
+      message: `Recebemos sua aprovação da proposta ${quote.id}! Suas ordens de serviço já foram cadastradas e em breve entraremos em contato para agendar.`,
       timestamp: new Date().toISOString()
     };
     onAddChatMessage(systemMsg);
