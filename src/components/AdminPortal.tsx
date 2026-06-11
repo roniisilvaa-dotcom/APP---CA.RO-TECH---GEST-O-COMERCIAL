@@ -9,6 +9,7 @@ import { Card, LuxuryButton, PremiumBadge, LUXURY_THEME } from './Aesthetics';
 import { getCompany, saveCompany, CompanyProfile } from '../data/company';
 import QRCode from 'qrcode';
 import { QrCode } from 'lucide-react';
+import AIAssistant from './AIAssistant';
 import { 
   Users, Briefcase, FileText, ClipboardList, Calendar, MessageSquare, DollarSign, BarChart3, 
   Plus, Search, HelpCircle, Check, ArrowRight, Download, Eye, Send, CheckCircle2, AlertTriangle, 
@@ -274,6 +275,41 @@ export default function AdminPortal({
   const aReceberAberto = finances.filter(f => f.type === 'receber' && isOpen(f)).reduce((s, f) => s + f.amount, 0);
   const aPagarAberto = finances.filter(f => f.type === 'pagar' && isOpen(f)).reduce((s, f) => s + f.amount, 0);
   const vencidos = finances.filter(f => isOpen(f) && f.dueDate < todayStr);
+
+  // Assistente IA global — contexto + execução de ações
+  const getAssistantContext = () => ({
+    clients: clients.length, quotes: quotes.length, orders: serviceOrders.length,
+    recebidoMes, aReceber: aReceberAberto, aPagar: aPagarAberto, tab: activeTab,
+  });
+  const handleAssistantAction = (a: any): string => {
+    if (a.type === 'create_client' && a.name) {
+      const phone = String(a.phone || '').trim();
+      const nc: Client = {
+        id: `cli-${Date.now()}`, name: String(a.name).trim(), document: String(a.document || '').trim(),
+        phone, whatsapp: phone.replace(/\D/g, ''), email: String(a.email || '').trim(),
+        address: String(a.address || '').trim(), city: String(a.city || '').trim(),
+        type: 'Premium', responsibleStaff: '', notes: '', status: 'Ativo',
+      };
+      onAddClient(nc);
+      return `✓ Cliente "${nc.name}" cadastrado no CRM.`;
+    }
+    if (a.type === 'finance_entry' && a.description && a.amount) {
+      const ftype = a.ftype === 'receber' ? 'receber' : 'pagar';
+      const rec: FinanceRecord = {
+        id: `FIN-${Date.now()}`, description: String(a.description), type: ftype,
+        category: String(a.category || (ftype === 'receber' ? 'Receita' : 'Despesa')),
+        amount: Number(a.amount) || 0, dueDate: a.dueDate || todayStr,
+        status: a.status === 'Pago total' ? 'Pago total' : 'Aguardando pagamento',
+        paymentDate: a.status === 'Pago total' ? todayStr : undefined,
+        centerOfCost: ftype === 'receber' ? 'Receitas' : 'Despesas',
+      };
+      onAddFinanceRecord(rec);
+      return `✓ ${ftype === 'receber' ? 'Receita' : 'Despesa'} de ${rec.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} lançada no financeiro.`;
+    }
+    if (a.type === 'search_client') { setClientSearch(String(a.query || '')); setActiveTab('crm'); return `🔎 Abrindo Clientes com a busca "${a.query || ''}".`; }
+    if (a.type === 'navigate' && a.tab) { setActiveTab(a.tab); return `➡️ Abrindo "${a.tab}".`; }
+    return '';
+  };
 
   const openNewFinance = (type: 'receber' | 'pagar') => { setEditingFinanceId(null); setFinForm({ ...emptyFinForm, type, dueDate: todayStr }); setIsFinanceModalOpen(true); };
   const openEditFinance = (f: FinanceRecord) => {
@@ -3581,6 +3617,13 @@ export default function AdminPortal({
           </div>
         </div>
       )}
+
+      {/* Assistente IA global (Cortex) */}
+      <AIAssistant
+        company={getCompany().name || 'CA.RO TECH'}
+        getContext={getAssistantContext}
+        onAction={handleAssistantAction}
+      />
     </div>
   );
 }

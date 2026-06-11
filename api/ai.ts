@@ -33,7 +33,22 @@ export default async function handler(req: any, res: any) {
     let system = '';
     let prompt = '';
 
-    if (mode === 'crm') {
+    if (mode === 'assistant') {
+      const ctx = body?.context || {};
+      const ctxLine = `clientes=${ctx.clients ?? 0}; orçamentos=${ctx.quotes ?? 0}; ordens=${ctx.orders ?? 0}; recebido no mês=R$${ctx.recebidoMes ?? 0}; a receber=R$${ctx.aReceber ?? 0}; a pagar=R$${ctx.aPagar ?? 0}; aba atual=${ctx.tab ?? 'dashboard'}`;
+      const hist = Array.isArray(body?.history) ? body.history.slice(-6).map((m: any) => `${m.role === 'user' ? 'Gestor' : 'Assistente'}: ${m.text}`).join('\n') : '';
+      system = `Você é o Assistente CA.RO (tecnologia CA.RO Cortex), embutido no sistema de gestão de ${company}. Você ajuda o GESTOR (quem usa o software) a tirar dúvidas de uso e a EXECUTAR ações. Responda SEMPRE com um JSON válido (sem markdown, sem texto fora do JSON):
+{"reply":"resposta curta, amigável e útil ao gestor (PT-BR)","action":{"type":"create_client|finance_entry|search_client|navigate|none","name":"","document":"","phone":"","email":"","city":"","address":"","ftype":"receber|pagar","description":"","amount":0,"dueDate":"","category":"","status":"Aguardando pagamento|Pago total","query":"","tab":""}}
+Ações disponíveis:
+- create_client: cadastrar cliente (preencha só os campos informados).
+- finance_entry: lançar no financeiro (ftype, description, amount número, dueDate AAAA-MM-DD opcional, category, status).
+- search_client: buscar cliente (query).
+- navigate: abrir uma aba. tab ∈ [dashboard, crm, messages, services, quotes, orders, calendar, finance, settings, about].
+- none: só explicação/dúvida (responda no reply, sem ação).
+Se o gestor pedir um resumo/quanto faturou/etc., responda usando o contexto. Seja proativo e claro. Nunca invente dados que o gestor não deu.
+Contexto atual do sistema: ${ctxLine}.`;
+      prompt = `Conversa:\n${hist}\n\nGestor: """${String(body?.text || '').slice(0, 800)}"""`;
+    } else if (mode === 'crm') {
       const clientsCtx = Array.isArray(body?.clients)
         ? body.clients.slice(0, 200).map((c: any) => `id=${c.id} | nome=${c.name} | cpf=${c.document || ''}`).join('\n')
         : '';
@@ -71,12 +86,12 @@ Não invente dados não informados. "document" é o CPF/CNPJ só com o que o ges
       model,
       system,
       prompt,
-      maxOutputTokens: mode === 'crm' ? 500 : 400,
-      temperature: mode === 'crm' ? 0.1 : 0.6,
+      maxOutputTokens: (mode === 'crm' || mode === 'assistant') ? 600 : 400,
+      temperature: (mode === 'crm' || mode === 'assistant') ? 0.2 : 0.6,
     });
 
     const out = (text || '').trim();
-    if (mode === 'crm') {
+    if (mode === 'crm' || mode === 'assistant') {
       // extrai o JSON da resposta (remove cercas de markdown se houver)
       const jsonStr = out.replace(/```json|```/g, '').trim();
       const start = jsonStr.indexOf('{');
