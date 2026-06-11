@@ -201,6 +201,7 @@ export default function AdminPortal({
   });
 
   const [crmDirectChatMessage, setCrmDirectChatMessage] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
 
   // Recalculate Dashboard KPIs
   const totalFaturamento = finances
@@ -1772,6 +1773,23 @@ export default function AdminPortal({
               setCrmDirectChatMessage('');
               triggerToast('Resposta enviada ao cliente!', 'success');
             };
+            const aiSuggest = async () => {
+              if (!selected || aiLoading) return;
+              setAiLoading(true);
+              try {
+                const comp = getCompany();
+                const token = localStorage.getItem('caro_token') || '';
+                const r = await fetch('/api/ai', {
+                  method: 'POST',
+                  headers: { 'content-type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+                  body: JSON.stringify({ mode: 'reply', company: comp.name, contact: comp.contactName || comp.name, history: selMsgs.slice(-8) }),
+                });
+                const data = await r.json();
+                if (r.ok && data.text) { setCrmDirectChatMessage(data.text); triggerToast('Sugestão da IA pronta — revise e envie.', 'success'); }
+                else triggerToast(data.error || 'IA indisponível no momento.', 'error');
+              } catch { triggerToast('Falha ao falar com a IA.', 'error'); }
+              finally { setAiLoading(false); }
+            };
             return (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5" style={{ minHeight: '70vh' }}>
                 {/* Lista de conversas */}
@@ -1827,18 +1845,27 @@ export default function AdminPortal({
                           </div>
                         ))}
                       </div>
-                      <div className="flex gap-2 p-4 border-t border-white/5">
-                        <input
-                          type="text"
-                          value={crmDirectChatMessage}
-                          onChange={e => setCrmDirectChatMessage(e.target.value)}
-                          onKeyDown={e => { if (e.key === 'Enter') sendReply(); }}
-                          placeholder="Responder ao cliente…"
-                          className="flex-1 bg-black text-sm text-white border border-white/10 px-3 py-2.5 rounded-lg focus:outline-none focus:border-[#c5a059]"
-                        />
-                        <button onClick={sendReply} className="bg-[#c5a059] text-black font-semibold text-xs px-4 rounded-lg flex items-center gap-1.5 hover:bg-[#b08e4d] transition cursor-pointer">
-                          <Send className="w-3.5 h-3.5" /> Enviar
+                      <div className="p-4 border-t border-white/5 space-y-2">
+                        <button
+                          onClick={aiSuggest}
+                          disabled={aiLoading}
+                          className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#c5a059] border border-[#c5a059]/30 bg-[#c5a059]/5 px-2.5 py-1.5 rounded-lg hover:bg-[#c5a059]/15 transition cursor-pointer disabled:opacity-50"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" /> {aiLoading ? 'Gerando…' : 'Sugerir resposta com IA'}
                         </button>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={crmDirectChatMessage}
+                            onChange={e => setCrmDirectChatMessage(e.target.value)}
+                            onKeyDown={e => { if (e.key === 'Enter') sendReply(); }}
+                            placeholder="Responder ao cliente…"
+                            className="flex-1 bg-black text-sm text-white border border-white/10 px-3 py-2.5 rounded-lg focus:outline-none focus:border-[#c5a059]"
+                          />
+                          <button onClick={sendReply} className="bg-[#c5a059] text-black font-semibold text-xs px-4 rounded-lg flex items-center gap-1.5 hover:bg-[#b08e4d] transition cursor-pointer">
+                            <Send className="w-3.5 h-3.5" /> Enviar
+                          </button>
+                        </div>
                       </div>
                     </div>
                   )}
