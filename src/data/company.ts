@@ -47,9 +47,10 @@ export function saveCompany(profile: CompanyProfile): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
   // Sincroniza com o banco (Neon) sem bloquear a UI
   try {
+    const token = localStorage.getItem('caro_token') || '';
     fetch('/api/state?key=caro_company', {
       method: 'PUT',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(profile),
     }).catch(() => {});
   } catch { /* ignore */ }

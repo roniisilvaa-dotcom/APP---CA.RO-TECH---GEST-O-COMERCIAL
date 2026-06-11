@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Service, Client, StaffUser } from '../types';
 import { Card, LuxuryLogo } from './Aesthetics';
+import { apiLoginStaff } from '../data/store';
 import {
   Key, Shield, User, Sparkles, ArrowRight, Terminal
 } from 'lucide-react';
@@ -15,31 +16,25 @@ interface LoginPortalProps {
 }
 
 export default function LoginPortal({
-  staffUsers,
   onLoginStaff,
 }: LoginPortalProps) {
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const handleAuthSubmit = (e: React.FormEvent) => {
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-
-    const id = login.toLowerCase().trim();
-    const match = staffUsers.find(
-      u => (u.login?.toLowerCase() === id || u.email.toLowerCase() === id) && u.password === password
-    );
-
-    if (!match) {
-      setErrorMsg('Usuário ou senha inválidos.');
-      return;
+    setLoading(true);
+    try {
+      const user = await apiLoginStaff(login.trim(), password);
+      onLoginStaff(user);
+    } catch (err) {
+      setErrorMsg((err as Error).message || 'Não foi possível entrar.');
+    } finally {
+      setLoading(false);
     }
-    if (match.status === 'Inativo') {
-      setErrorMsg('Esta conta está inativa/suspensa. Solicite liberação ao Administrador.');
-      return;
-    }
-    onLoginStaff(match);
   };
 
   return (
@@ -118,10 +113,11 @@ export default function LoginPortal({
 
                 <button
                   type="submit"
-                  className="w-full h-10 mt-2 rounded-lg text-xs font-mono font-bold uppercase tracking-wider bg-white text-black hover:bg-[#e5e5e5] transition cursor-pointer flex items-center justify-center space-x-2 shadow-lg shadow-white/5 border border-white"
+                  disabled={loading}
+                  className="w-full h-10 mt-2 rounded-lg text-xs font-mono font-bold uppercase tracking-wider bg-white text-black hover:bg-[#e5e5e5] transition cursor-pointer flex items-center justify-center space-x-2 shadow-lg shadow-white/5 border border-white disabled:opacity-60"
                 >
-                  <span>Entrar no Sistema</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-black" />
+                  <span>{loading ? 'Entrando…' : 'Entrar no Sistema'}</span>
+                  {!loading && <ArrowRight className="w-3.5 h-3.5 text-black" />}
                 </button>
               </form>
             </div>

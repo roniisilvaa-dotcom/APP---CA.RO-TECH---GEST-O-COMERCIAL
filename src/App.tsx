@@ -10,7 +10,7 @@ import {
   INITIAL_RECURRENCES, INITIAL_FINANCE, INITIAL_CHAT_THREADS, INITIAL_CHAT_MESSAGES,
   INITIAL_STAFF_USERS
 } from './data/mockData';
-import { loadAll, saveKey } from './data/store';
+import { loadAll, saveKey, getToken, clearToken } from './data/store';
 import { Card, PremiumBadge, LuxuryLogo } from './components/Aesthetics';
 import AdminPortal from './components/AdminPortal';
 import ClientPortal from './components/ClientPortal';
@@ -158,32 +158,29 @@ export default function App() {
     saveKey(key, value).catch(() => {});
   };
 
-  // 1ª carga: busca tudo do Neon. Semeia coleções ausentes com o que houver
-  // localmente (preserva dados pré-migração). Offline → segue com cache local.
+  // Busca os dados do banco (após login/com sessão). Semeia coleções ausentes.
+  const hydrate = () => loadAll()
+    .then(data => {
+      applyServerData(data);
+      if ((data as any).caro_company === undefined) {
+        const lc = localStorage.getItem('caro_company');
+        if (lc) { syncedRef.current['caro_company'] = lc; saveKey('caro_company' as any, JSON.parse(lc)).catch(() => {}); }
+      }
+    })
+    .catch(() => { /* sessão inválida/offline: segue com o que tem */ });
+
+  // Na montagem: só carrega se já houver sessão (token). Senão, força login.
   useEffect(() => {
+    if (!getToken()) {
+      setLoggedStaff(null);
+      setLoggedClient(null);
+      localStorage.removeItem('caro_logged_staff');
+      localStorage.removeItem('caro_logged_client');
+      setLoaded(true);
+      return;
+    }
     let cancelled = false;
-    const localSeed: Record<string, unknown> = {
-      caro_clients: clients, caro_services: services, caro_quotes: quotes,
-      caro_orders: serviceOrders, caro_recurrences: recurrences, caro_finance: finances,
-      caro_chat_threads: chatThreads, caro_chat_messages: chatMessages, caro_staff: staffUsers,
-    };
-    loadAll()
-      .then(data => {
-        if (cancelled) return;
-        Object.keys(localSeed).forEach(key => {
-          if ((data as any)[key] === undefined || (data as any)[key] === null) {
-            syncedRef.current[key] = JSON.stringify(localSeed[key]);
-            saveKey(key as any, localSeed[key]).catch(() => {});
-          }
-        });
-        applyServerData(data);
-        if (!(data as any).caro_company) {
-          const lc = localStorage.getItem('caro_company');
-          if (lc) { syncedRef.current['caro_company'] = lc; saveKey('caro_company' as any, JSON.parse(lc)).catch(() => {}); }
-        }
-      })
-      .catch(() => { /* offline / banco indisponível: segue com o cache local */ })
-      .finally(() => { if (!cancelled) setLoaded(true); });
+    hydrate().finally(() => { if (!cancelled) setLoaded(true); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -240,6 +237,8 @@ export default function App() {
   const handleLogout = () => {
     setLoggedStaff(null);
     setLoggedClient(null);
+    clearToken();
+    syncedRef.current = {};
     localStorage.removeItem('caro_logged_staff');
     localStorage.removeItem('caro_logged_client');
   };
@@ -470,6 +469,8 @@ export default function App() {
           onLoginClient={(cl) => {
             setLoggedClient(cl);
             setProfile('client');
+            setLoaded(false);
+            hydrate().finally(() => setLoaded(true));
           }}
         />
       );
@@ -482,10 +483,14 @@ export default function App() {
         onLoginStaff={(staff) => {
           setLoggedStaff(staff);
           setProfile(staff.role === 'developer' ? 'developer' : 'admin');
+          setLoaded(false);
+          hydrate().finally(() => setLoaded(true));
         }}
         onLoginClient={(cl) => {
           setLoggedClient(cl);
           setProfile('client');
+          setLoaded(false);
+          hydrate().finally(() => setLoaded(true));
         }}
         onEnterGuest={() => {
           const adminObj = staffUsers.find(u => u.role === 'admin') || staffUsers[0];

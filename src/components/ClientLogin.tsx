@@ -3,6 +3,7 @@ import { Client } from '../types';
 import { LuxuryLogo } from './Aesthetics';
 import { IdCard, ArrowRight, ShieldCheck } from 'lucide-react';
 import { getCompany } from '../data/company';
+import { apiLoginClient } from '../data/store';
 
 interface ClientLoginProps {
   clients: Client[];
@@ -13,12 +14,13 @@ function onlyDigits(v: string) {
   return (v || '').replace(/\D/g, '');
 }
 
-export default function ClientLogin({ clients, onLoginClient }: ClientLoginProps) {
+export default function ClientLogin({ onLoginClient }: ClientLoginProps) {
   const company = getCompany();
   const [cpf, setCpf] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     const digits = onlyDigits(cpf);
@@ -26,16 +28,15 @@ export default function ClientLogin({ clients, onLoginClient }: ClientLoginProps
       setErrorMsg('Digite um CPF válido (11 dígitos).');
       return;
     }
-    const match = clients.find(c => onlyDigits(c.document) === digits);
-    if (!match) {
-      setErrorMsg('CPF não encontrado. Solicite seu cadastro à empresa.');
-      return;
+    setLoading(true);
+    try {
+      const client = await apiLoginClient(digits);
+      onLoginClient(client);
+    } catch (err) {
+      setErrorMsg((err as Error).message || 'Não foi possível entrar.');
+    } finally {
+      setLoading(false);
     }
-    if (match.status === 'Inativo') {
-      setErrorMsg('Seu acesso está suspenso. Entre em contato com a empresa.');
-      return;
-    }
-    onLoginClient(match);
   };
 
   // Máscara simples de CPF enquanto digita
@@ -105,11 +106,12 @@ export default function ClientLogin({ clients, onLoginClient }: ClientLoginProps
 
             <button
               type="submit"
-              className="w-full h-12 rounded-lg text-xs font-mono font-bold uppercase tracking-wider text-black hover:opacity-95 transition cursor-pointer flex items-center justify-center gap-2 shadow-lg"
+              disabled={loading}
+              className="w-full h-12 rounded-lg text-xs font-mono font-bold uppercase tracking-wider text-black hover:opacity-95 transition cursor-pointer flex items-center justify-center gap-2 shadow-lg disabled:opacity-60"
               style={{ background: company.accent || '#c5a059' }}
             >
-              <span>Acessar meu portal</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>{loading ? 'Entrando…' : 'Acessar meu portal'}</span>
+              {!loading && <ArrowRight className="w-4 h-4" />}
             </button>
           </form>
 
