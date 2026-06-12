@@ -3,7 +3,7 @@ import { Service, Client, StaffUser } from '../types';
 import { Card, LuxuryLogo } from './Aesthetics';
 import { apiLoginStaff } from '../data/store';
 import {
-  Key, Shield, User, Sparkles, ArrowRight, Terminal
+  Key, User, Sparkles, ArrowRight, Terminal
 } from 'lucide-react';
 
 interface LoginPortalProps {
@@ -87,7 +87,7 @@ export default function LoginPortal({
                       required
                       autoCapitalize="none"
                       autoComplete="username"
-                      placeholder="admcaro"
+                      placeholder="devcaro"
                       value={login}
                       onChange={(e) => setLogin(e.target.value)}
                       className="w-full bg-[#121212] border border-white/10 rounded-lg text-xs py-2.5 pl-10 pr-4 text-white focus:outline-none focus:border-[#c5a059]"
@@ -123,15 +123,9 @@ export default function LoginPortal({
             </div>
 
             {/* ROLE HINTS */}
-            <div className="mt-6 border-t border-white/5 pt-4 grid grid-cols-2 gap-2.5">
-              <div className="flex items-center gap-2 text-[9px] font-mono text-stone-500 uppercase tracking-wider">
-                <Shield className="w-3.5 h-3.5 text-[#69AF52]" />
-                <span>Admin opera o sistema</span>
-              </div>
-              <div className="flex items-center gap-2 text-[9px] font-mono text-stone-500 uppercase tracking-wider justify-end">
-                <Terminal className="w-3.5 h-3.5 text-[#c5a059]" />
-                <span>Dev controla o app</span>
-              </div>
+            <div className="mt-6 border-t border-white/5 pt-4 flex items-center justify-center gap-2 text-[9px] font-mono text-stone-500 uppercase tracking-wider">
+              <Terminal className="w-3.5 h-3.5 text-[#c5a059]" />
+              <span>Acesso de desenvolvedor · controle total</span>
             </div>
 
             <a href="/?planos" className="mt-4 block text-center text-[10px] font-mono uppercase tracking-wider text-[#c5a059] hover:underline cursor-pointer">

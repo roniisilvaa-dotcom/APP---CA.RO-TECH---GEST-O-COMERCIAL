@@ -28,25 +28,6 @@ export const INITIAL_CHAT_MESSAGES: ChatMessage[] = [];
 
 export const INITIAL_STAFF_USERS: StaffUser[] = [
   {
-    id: 'st-adm',
-    name: 'Administrador CA.RO',
-    email: 'adm@carostudio.com.br',
-    login: 'admcaro',
-    password: 'admcaro',
-    role: 'admin',
-    status: 'Ativo',
-    permissions: {
-      dashboard: true,
-      crm: true,
-      services: true,
-      quotes: true,
-      orders: true,
-      calendar: true,
-      finance: true,
-      permissions: true
-    }
-  },
-  {
     id: 'st-dev',
     name: 'Desenvolvedor CA.RO',
     email: 'dev@carostudio.com.br',

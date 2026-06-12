@@ -7,13 +7,12 @@ agenda, **financeiro completo**, portal do cliente (acesso por QR + CPF) e **IA 
 - **Stack:** React 19 + Vite + Tailwind v4 · API serverless (Vercel Functions) · **Neon Postgres**
 - **Repo:** github.com/roniisilvaa-dotcom/APP---CA.RO-TECH---GEST-O-COMERCIAL
 
-## Acessos
+## Acesso
 | Usuário | Senha | Papel |
 |---|---|---|
-| `admcaro` | `admcaro` | Administrador (opera o sistema) |
-| `devcaro` | `devcaro` | Desenvolvedor (painel de controle) |
+| `devcaro` | `devcaro` | Desenvolvedor — acesso total (Painel do Dev + "Entrar como Admin" para operar tudo) |
 
-> ⚠️ Troque essas senhas antes de entregar pro cliente.
+> ⚠️ Troque a senha antes de usar. Novos usuários (até 4) são criados no Painel do Dev → Usuários & Acessos.
 
 **Cliente final:** acessa por `gestao.carostudio.com.br/?app=cliente` (QR no admin → Configurações),
 faz login só com o **CPF** cadastrado, vê seus serviços/orçamentos, faz solicitações e paga via PIX.
