@@ -10,6 +10,7 @@ import { getCompany, saveCompany, CompanyProfile } from '../data/company';
 import QRCode from 'qrcode';
 import { QrCode } from 'lucide-react';
 import AIAssistant from './AIAssistant';
+import Tutorial from './Tutorial';
 import { 
   Users, Briefcase, FileText, ClipboardList, Calendar, MessageSquare, DollarSign, BarChart3, 
   Plus, Search, HelpCircle, Check, ArrowRight, Download, Eye, Send, CheckCircle2, AlertTriangle, 
@@ -85,7 +86,7 @@ export default function AdminPortal({
   onUpdateStaffUser,
   onLogout
 }: AdminPortalProps) {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'crm' | 'messages' | 'services' | 'quotes' | 'orders' | 'calendar' | 'finance' | 'reports' | 'permissions' | 'settings' | 'about'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'crm' | 'messages' | 'services' | 'quotes' | 'orders' | 'calendar' | 'finance' | 'reports' | 'permissions' | 'settings' | 'about' | 'tutorial'>('dashboard');
 
   // Configurações da empresa (logo, foto, CNPJ, etc.)
   const [company, setCompany] = useState<CompanyProfile>(() => getCompany());
@@ -599,6 +600,7 @@ export default function AdminPortal({
         <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
           {[
             { id: 'dashboard', label: 'Dashboard Executivo', icon: BarChart3, permissionKey: 'dashboard' },
+            { id: 'tutorial', label: 'Como Usar', icon: HelpCircle, permissionKey: 'dashboard' },
             { id: 'crm', label: 'Clientes / CRM', icon: Users, permissionKey: 'crm' },
             { id: 'messages', label: 'Mensagens', icon: MessageSquare, permissionKey: 'crm' },
             { id: 'services', label: 'Serviços & Checklists', icon: Briefcase, permissionKey: 'services' },
@@ -691,6 +693,7 @@ export default function AdminPortal({
               {activeTab === 'reports' && 'Relatórios'}
               {activeTab === 'settings' && 'Configurações da Empresa'}
               {activeTab === 'about' && 'Sobre Nós'}
+              {activeTab === 'tutorial' && 'Como Usar'}
             </h1>
           </div>
           <div className="flex items-center space-x-6">
@@ -2057,6 +2060,11 @@ export default function AdminPortal({
               </div>
             );
           })()}
+
+          {/* ───────────── COMO USAR (TUTORIAL) ───────────── */}
+          {activeTab === 'tutorial' && (
+            <Tutorial onNavigate={(t) => setActiveTab(t as any)} />
+          )}
 
           {/* ───────────── SOBRE NÓS (CA.RO TECH) ───────────── */}
           {activeTab === 'about' && (
